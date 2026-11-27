@@ -1,0 +1,213 @@
+/** Écran de jeu : boucle d'affichage, horloge, entrées, pause, fin de partie. */
+import type { Difficulty } from '../core/types';
+import { arrange } from '../music/arrange';
+import { SONGS } from '../music/songs';
+import { applyResult, isCleared } from '../meta/progress';
+import { Session } from '../play/session';
+import { AudioClock, VirtualClock, type Clock } from '../play/clock';
+import { botActions, type BotAction } from '../play/bot';
+import { Input } from '../input/input';
+import { DialRenderer } from '../render/dial';
+import { stageFor } from '../story/stages';
+import { backdrop, button, h } from '../ui/dom';
+import type { App, Screen } from './app';
+
+export class PlayScreen implements Screen {
+  readonly el: HTMLElement;
+  readonly session: Session;
+  private readonly canvas = h('canvas', { 'aria-label': 'Cadran de jeu', 'data-test': 'cadran' });
+  private readonly scoreEl = h('div', { class: 'score', 'data-test': 'score' }, '0');
+  private readonly renderer: DialRenderer;
+  private clock: Clock | null = null;
+  private input: Input | null = null;
+  private raf = 0;
+  private paused = false;
+  private ended = false;
+  private bot: BotAction[] = [];
+  private botCursor = 0;
+  private startedAt = performance.now();
+  private overlay: HTMLElement | null = null;
+  private readonly abort = new AbortController();
+  private readonly observer: ResizeObserver;
+  private shownScore = -1;
+
+  constructor(
+    private readonly app: App,
+    readonly index: number,
+    readonly difficulty: Difficulty,
+  ) {
+    const song = SONGS[index];
+    if (!song) throw new Error('étape inconnue');
+    const stage = stageFor(song.id);
+    const settings = app.save.data.settings;
+    this.session = new Session(song, difficulty, this.sink(), settings.assist);
+    const pause = h('button', { class: 'pause', type: 'button', 'aria-label': 'Pause', onclick: () => this.pause() }, 'II');
+    this.el = h(
+      'section',
+      { class: 'screen play', 'aria-label': song.title },
+      backdrop(stage.art, stage.accent),
+      this.canvas,
+      h('div', { class: 'hud' }, h('div', { class: 'song' }, h('b', {}, song.title), h('span', {}, `Étape ${index + 1} · ${difficulty === 'sentier' ? 'Sentier' : difficulty === 'caravane' ? 'Caravane' : 'Mirage'}`)), this.scoreEl, pause),
+    );
+    this.el.querySelector('.backdrop')?.classList.add('dim');
+    this.renderer = new DialRenderer(this.canvas);
+    this.renderer.setStyle({ accent: stage.accent, glow: stage.glow, approach: settings.approach, highContrast: settings.highContrast, reducedMotion: settings.reducedMotion });
+    this.observer = new ResizeObserver(() => this.renderer.resize());
+  }
+
+  private sink() {
+    const app = this.app;
+    return {
+      hit: (kind: 'tap' | 'swipe' | 'hold', perfect: boolean) => {
+        app.audio()?.hit(kind, perfect);
+        if (app.save.data.settings.haptics) navigator.vibrate?.(perfect ? 12 : 6);
+      },
+      miss: () => app.audio()?.miss(),
+    };
+  }
+
+  start(): void {
+    this.observer.observe(this.canvas);
+    this.renderer.resize();
+    const { params } = this.app;
+    const engine = params.rate > 0 ? null : this.app.audio();
+    if (engine) {
+      const origin = engine.play(arrange(this.session.timeline), 1.2);
+      const offset = this.app.save.data.settings.offsetMs / 1000;
+      this.clock = new AudioClock(engine.ctx, origin, engine.outputLatency + offset);
+    } else {
+      this.clock = new VirtualClock(params.rate || 1, -1.2);
+    }
+    if (params.bot) this.bot = botActions(this.session.notes);
+    this.input = new Input(this.canvas, {
+      press: (ts, g) => this.session.press(this.time(ts), g),
+      swipe: (ts) => this.session.swipe(this.time(ts)),
+      release: (ts) => this.session.release(this.time(ts)),
+      pause: () => (this.paused ? this.resume() : this.pause()),
+    });
+    document.addEventListener('visibilitychange', () => document.hidden && this.pause(), { signal: this.abort.signal });
+    this.startedAt = performance.now();
+    this.loop();
+  }
+
+  private time(ts: number): number {
+    return this.clock ? this.clock.fromEvent(ts) : 0;
+  }
+
+  private loop = (): void => {
+    this.raf = requestAnimationFrame(this.loop);
+    if (!this.clock || this.paused) return;
+    const t = this.clock.now();
+    while (this.botCursor < this.bot.length && (this.bot[this.botCursor] as BotAction).t <= t) {
+      const a = this.bot[this.botCursor++] as BotAction;
+      if (a.type === 'press') this.session.press(a.t, a.gesture);
+      else this.session.release(a.t);
+    }
+    this.session.update(t);
+    const score = this.session.scorer.score;
+    if (score !== this.shownScore) {
+      this.shownScore = score;
+      this.scoreEl.textContent = score.toLocaleString('fr-FR');
+    }
+    this.renderer.draw(this.session, t);
+    if (this.session.state !== 'jeu' && !this.ended) this.end();
+  };
+
+  pause(): void {
+    if (this.paused || this.ended) return;
+    this.paused = true;
+    this.clock?.pause();
+    this.input?.clear(performance.now());
+    if (this.clock) this.session.releaseAll(this.clock.now());
+    void this.app.audio()?.pause();
+    if (this.input) this.input.enabled = false;
+    this.showOverlay(
+      h(
+        'div',
+        { class: 'panel', role: 'dialog', 'aria-label': 'Pause' },
+        h('h2', {}, 'Pause'),
+        button('Reprendre', () => this.resume(), 'btn', { 'data-test': 'reprendre' }),
+        button('Recommencer', () => this.app.goPlay(this.index, this.difficulty), 'btn ghost'),
+        button('Quitter', () => this.app.goMap(), 'btn ghost'),
+      ),
+    );
+  }
+
+  /** Reprise après un compte à rebours de trois temps. */
+  resume(): void {
+    if (!this.paused) return;
+    let n = 3;
+    const count = h('div', { class: 'count', 'aria-live': 'assertive' }, String(n));
+    this.showOverlay(count);
+    const tick = (): void => {
+      n--;
+      if (this.ended || !this.paused) return;
+      if (n > 0) {
+        count.textContent = String(n);
+        this.app.click();
+        window.setTimeout(tick, 450);
+        return;
+      }
+      this.hideOverlay();
+      this.paused = false;
+      if (this.input) this.input.enabled = true;
+      this.clock?.resume();
+      void this.app.audio()?.resume();
+    };
+    this.app.click();
+    window.setTimeout(tick, 450);
+  }
+
+  private showOverlay(content: HTMLElement): void {
+    this.hideOverlay();
+    this.overlay = h('div', { class: 'overlay' }, content);
+    this.el.append(this.overlay);
+  }
+
+  private hideOverlay(): void {
+    this.overlay?.remove();
+    this.overlay = null;
+  }
+
+  private end(): void {
+    this.ended = true;
+    if (this.input) this.input.enabled = false;
+    const save = this.app.save.data;
+    const song = this.session.song;
+    const wasCleared = isCleared(save, song.id);
+    const seconds = (performance.now() - this.startedAt) / 1000;
+    const result = this.session.result(seconds);
+    const isRecord = applyResult(save, result);
+    this.app.persist();
+    if (this.session.state === 'echoue') {
+      this.app.audio()?.stop();
+      this.showOverlay(
+        h(
+          'div',
+          { class: 'panel', role: 'dialog', 'aria-label': 'Échec', 'data-test': 'echec' },
+          h('h2', {}, 'La caravane s’est égarée'),
+          h('p', { class: 'quote' }, 'Le souffle est retombé. Respire, et reprends la cadence.'),
+          button('Réessayer', () => this.app.goPlay(this.index, this.difficulty), 'btn'),
+          button('Activer le mode Aide', () => {
+            save.settings.assist = true;
+            this.app.persist();
+            this.app.goPlay(this.index, this.difficulty);
+          }, 'btn ghost'),
+          button('Retour au voyage', () => this.app.goMap(), 'btn ghost'),
+        ),
+      );
+      return;
+    }
+    const firstClear = !wasCleared && result.cleared;
+    window.setTimeout(() => this.app.goResults(this.index, result, isRecord, firstClear), this.app.params.rate > 0 ? 200 : 900);
+  }
+
+  dispose(): void {
+    cancelAnimationFrame(this.raf);
+    this.abort.abort();
+    this.observer.disconnect();
+    this.input?.dispose();
+    this.app.audio()?.stop();
+    void this.app.audio()?.resume();
+  }
+}

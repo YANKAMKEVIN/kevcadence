@@ -1,0 +1,10 @@
+{
+  "name": "Cadence — La caravane des dunes qui chantent",
+  "short_name": "Cadence",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b0d26",
+  "theme_color": "#0b0d26",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

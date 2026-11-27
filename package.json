@@ -1,0 +1,32 @@
+{
+  "name": "kevcadence",
+  "version": "1.0.0",
+  "description": "Cadence : jeu de rythme original sur un cadran. Une caravane de musiciens traverse le désert des dunes qui chantent.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "playwright test --trace off",
+    "assets": "node tools/assets.mjs",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.7",
+    "eslint": "^9.39.5",
+    "sharp": "^0.35.5",
+    "typescript": "5.9",
+    "typescript-eslint": "^8.74.0",
+    "vite": "5.4",
+    "vitest": "2.1"
+  },
+  "dependencies": {
+    "@fontsource/marcellus": "^5.3.0",
+    "@fontsource/nunito-sans": "^5.3.0"
+  }
+}
