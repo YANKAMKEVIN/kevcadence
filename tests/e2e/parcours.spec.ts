@@ -85,3 +85,23 @@ test('réglages : les choix sont gardés', async ({ page }) => {
   await page.goto('/');
   expect(await page.evaluate(() => document.documentElement.classList.contains('high-contrast'))).toBe(true);
 });
+
+test('téléphone en paysage : titre, cadran et résultats tiennent dans l’écran', async ({ page }) => {
+  await page.setViewportSize({ width: 915, height: 412 });
+  await page.goto('/?bot=1&vitesse=8');
+  const inside = async (sel: string) => {
+    const b = (await page.locator(sel).first().boundingBox())!;
+    expect(b.y, `${sel} en haut`).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.height, `${sel} en bas`).toBeLessThanOrEqual(412);
+  };
+  await inside('.logo');
+  await inside('[data-test=jouer]');
+  await page.locator('[data-test=jouer]').click();
+  await skipStory(page, 'carte');
+  await page.locator('[data-stage="0"]').click();
+  await skipStory(page, 'jeu');
+  await inside('[data-test=score]');
+  await expect(page.locator('[data-test=resultats]')).toBeVisible({ timeout: 60_000 });
+  await inside('[data-test=note]');
+  await inside('[data-test=continuer]');
+});
