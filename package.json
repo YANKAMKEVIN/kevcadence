@@ -1,6 +1,6 @@
 {
   "name": "kevcadence",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Cadence : jeu de rythme original sur un cadran. Une caravane de musiciens traverse le désert des dunes qui chantent.",
   "private": true,
   "type": "module",
