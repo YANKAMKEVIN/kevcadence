@@ -68,6 +68,11 @@ export class App {
     document.documentElement.classList.toggle('high-contrast', this.save.data.settings.highContrast);
   }
 
+  /** Écran de jeu en cours, s'il y en a un. */
+  get play(): PlayScreen | null {
+    return this.current instanceof PlayScreen ? this.current : null;
+  }
+
   show(name: string, screen: Screen): void {
     this.current?.dispose?.();
     this.root.replaceChildren(screen.el);

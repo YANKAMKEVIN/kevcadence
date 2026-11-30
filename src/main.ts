@@ -6,6 +6,7 @@ import './ui/styles.css';
 import { App } from './game/app';
 import { parseParams } from './game/params';
 import { SONGS } from './music/songs';
+import { initNatif, isNative } from './native/natif';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('#app manquant');
@@ -22,7 +23,8 @@ declare global {
   }
 }
 window.__cadence = { screen: () => app.screenName, save: () => app.save.data };
+initNatif(app);
 
-if ('serviceWorker' in navigator && import.meta.env.PROD && !params.bot) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && !params.bot && !isNative()) {
   window.addEventListener('load', () => void navigator.serviceWorker.register('./sw.js').catch(() => undefined));
 }

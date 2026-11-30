@@ -22,6 +22,8 @@ export class PlayScreen implements Screen {
   private input: Input | null = null;
   private raf = 0;
   private paused = false;
+  private resuming = false;
+  private resumeRun = 0;
   private ended = false;
   private bot: BotAction[] = [];
   private botCursor = 0;
@@ -113,14 +115,25 @@ export class PlayScreen implements Screen {
     if (this.session.state !== 'jeu' && !this.ended) this.end();
   };
 
+  /** État lu par le bouton retour de l'appli Android. */
+  status(): { paused: boolean; ended: boolean } {
+    return { paused: this.paused && !this.resuming, ended: this.ended };
+  }
+
+  /** Met en pause ; pendant le compte à rebours de reprise, l'annule et rouvre le menu. */
   pause(): void {
-    if (this.paused || this.ended) return;
-    this.paused = true;
-    this.clock?.pause();
-    this.input?.clear(performance.now());
-    if (this.clock) this.session.releaseAll(this.clock.now());
-    void this.app.audio()?.pause();
-    if (this.input) this.input.enabled = false;
+    if (this.ended || (this.paused && !this.resuming)) return;
+    if (this.resuming) {
+      this.resuming = false;
+      this.resumeRun++;
+    } else {
+      this.paused = true;
+      this.clock?.pause();
+      this.input?.clear(performance.now());
+      if (this.clock) this.session.releaseAll(this.clock.now());
+      void this.app.audio()?.pause();
+      if (this.input) this.input.enabled = false;
+    }
     this.showOverlay(
       h(
         'div',
@@ -135,13 +148,19 @@ export class PlayScreen implements Screen {
 
   /** Reprise après un compte à rebours de trois temps. */
   resume(): void {
-    if (!this.paused) return;
+    if (!this.paused || this.resuming) return;
+    this.resuming = true;
+    const run = ++this.resumeRun;
     let n = 3;
     const count = h('div', { class: 'count', 'aria-live': 'assertive' }, String(n));
     this.showOverlay(count);
     const tick = (): void => {
       n--;
-      if (this.ended || !this.paused) return;
+      if (run !== this.resumeRun) return;
+      if (this.ended || !this.paused) {
+        this.resuming = false;
+        return;
+      }
       if (n > 0) {
         count.textContent = String(n);
         this.app.click();
@@ -149,6 +168,7 @@ export class PlayScreen implements Screen {
         return;
       }
       this.hideOverlay();
+      this.resuming = false;
       this.paused = false;
       if (this.input) this.input.enabled = true;
       this.clock?.resume();
