@@ -50,13 +50,14 @@ try {
   if (await until(page, 'retour depuis la carte : écran titre', () => window.__cadence.screen() === 'titre', 8000)) check(true, 'retour depuis la carte : écran titre');
   else await diag('retour depuis la carte');
 
-  // Mode Aide (la caravane ne s'égare pas pendant les mesures), puis première étape au doigt.
-  await page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('kevcadence.save') || '{}');
-    localStorage.setItem('kevcadence.save', JSON.stringify({ ...s, lastDifficulty: 'sentier', settings: { ...(s.settings || {}), assist: true } }));
-  });
-  await page.reload();
-  await until(page, 'titre après rechargement', () => window.__cadence?.screen() === 'titre', 20000);
+  // Mode Aide au doigt dans les réglages (la caravane ne s'égare pas pendant les mesures),
+  // puis le bouton retour revient au titre ; première étape au doigt.
+  await tapOn(page, 'text=Réglages');
+  await until(page, 'réglages au toucher', () => window.__cadence.screen() === 'reglages');
+  await tapOn(page, '[data-test=reglage-assist]');
+  check(await page.evaluate(() => window.__cadence.save().settings.assist === true), 'mode Aide activé au doigt');
+  await back();
+  if (await until(page, 'retour depuis les réglages : écran titre', () => window.__cadence.screen() === 'titre', 8000)) check(true, 'retour depuis les réglages : écran titre');
   await tapOn(page, '[data-test=jouer]');
   await until(page, 'carte', () => window.__cadence.screen() === 'carte');
   await tapOn(page, '[data-stage="0"]');
