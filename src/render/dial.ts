@@ -8,6 +8,7 @@ import type { Note } from '../core/types';
 import type { Session } from '../play/session';
 import { Particles } from './particles';
 import { drawDialBase } from './dialBase';
+import { dialLayout, GAUGE_K, gaugeWidth } from './layout';
 
 const TAU = Math.PI * 2;
 const JUDGE_LABEL = { parfait: 'PARFAIT', bien: 'BIEN', juste: 'JUSTE', rate: 'RATÉ' } as const;
@@ -61,10 +62,7 @@ export class DialRenderer {
     this.h = Math.max(1, rect.height);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
-    const portrait = this.h > this.w;
-    this.cx = this.w / 2;
-    this.cy = portrait ? this.h * 0.47 : this.h * 0.53;
-    this.r = Math.min(this.w * (portrait ? 0.38 : 0.3), this.h * 0.33);
+    ({ cx: this.cx, cy: this.cy, r: this.r } = dialLayout(this.w, this.h));
     this.prerender();
   }
 
@@ -139,22 +137,22 @@ export class DialRenderer {
     const souffle = session.scorer.souffle;
     // Souffle de la caravane : arc gauche ; progression : arc droit.
     g.lineCap = 'round';
-    g.lineWidth = Math.max(4, r * 0.03);
+    g.lineWidth = gaugeWidth(r);
     g.strokeStyle = 'rgba(255,255,255,0.12)';
     g.beginPath();
-    g.arc(cx, cy, r * 1.36, Math.PI * 0.62, Math.PI * 1.38);
+    g.arc(cx, cy, r * GAUGE_K, Math.PI * 0.62, Math.PI * 1.38);
     g.stroke();
     g.strokeStyle = souffle > 0.35 ? '#5fe0c8' : souffle > 0.15 ? '#f2b84b' : '#ff6b5b';
     g.beginPath();
-    g.arc(cx, cy, r * 1.36, Math.PI * 1.38 - Math.PI * 0.76 * souffle, Math.PI * 1.38);
+    g.arc(cx, cy, r * GAUGE_K, Math.PI * 1.38 - Math.PI * 0.76 * souffle, Math.PI * 1.38);
     g.stroke();
     g.strokeStyle = 'rgba(255,255,255,0.12)';
     g.beginPath();
-    g.arc(cx, cy, r * 1.36, -Math.PI * 0.38, Math.PI * 0.38);
+    g.arc(cx, cy, r * GAUGE_K, -Math.PI * 0.38, Math.PI * 0.38);
     g.stroke();
     g.strokeStyle = this.style.accent;
     g.beginPath();
-    g.arc(cx, cy, r * 1.36, Math.PI * 0.38 - Math.PI * 0.76 * session.progress(t), Math.PI * 0.38);
+    g.arc(cx, cy, r * GAUGE_K, Math.PI * 0.38 - Math.PI * 0.76 * session.progress(t), Math.PI * 0.38);
     g.stroke();
     g.lineCap = 'butt';
     g.fillStyle = 'rgba(255,244,220,0.55)';
