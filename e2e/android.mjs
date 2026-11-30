@@ -8,7 +8,7 @@
  * Lancer : npm run mobile:test -- [chemin/vers/app.apk]
  * (APK de debug par défaut : il autorise l'inspection de la WebView par adb)
  */
-import { check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
+import { back, check, diag, finish, homeAndBack, inForeground, launch, measureFps, MIN_FPS, rotate, sh, shot, sleep, tapOn, until, VERSION } from './android-kit.mjs';
 
 const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.apk';
 const screen = (page) => page.evaluate(() => window.__cadence?.screen() ?? '');
@@ -46,7 +46,7 @@ try {
   await shot('2-prologue');
   if (!(await skipStory(page, 'carte'))) throw new Error('la carte du voyage ne s’est pas ouverte');
   await shot('3-carte');
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   if (await until(page, 'retour depuis la carte : écran titre', () => window.__cadence.screen() === 'titre', 8000)) check(true, 'retour depuis la carte : écran titre');
   else await diag('retour depuis la carte');
 
@@ -79,11 +79,11 @@ try {
   check(fps >= MIN_FPS, `cadence en partie : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur sans carte graphique)`);
 
   // Bouton retour du téléphone : pause, puis reprise après le compte à rebours.
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   if (await until(page, 'retour en partie : pause', () => !!document.querySelector('[role=dialog][aria-label=Pause]'), 8000)) check(true, "retour en partie : pause (l'appli ne se ferme pas)");
   else await diag('retour en partie');
   await shot('5-pause');
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   if (await until(page, 'retour en pause : compte à rebours de reprise', () => !!document.querySelector('.overlay .count'), 8000)) check(true, 'retour en pause : compte à rebours de reprise');
   if (await until(page, 'la partie reprend après le compte à rebours', () => !document.querySelector('.overlay'), 15000)) check(true, 'la partie reprend après le compte à rebours');
 
@@ -105,13 +105,13 @@ try {
   await rotate(page, 0);
 
   // Quitter la partie depuis la pause, puis titre et sortie de l'appli par le bouton retour
-  if (!(await paused(page))) await sh('input keyevent KEYCODE_BACK');
+  if (!(await paused(page))) await back();
   await until(page, 'pause avant de quitter', () => !!document.querySelector('[role=dialog][aria-label=Pause]'), 8000);
   await tapOn(page, 'text=Quitter');
   await until(page, 'retour à la carte depuis la partie', () => window.__cadence.screen() === 'carte', 15000);
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   await until(page, 'retour au titre depuis la carte', () => window.__cadence.screen() === 'titre', 8000);
-  await sh('input keyevent KEYCODE_BACK');
+  await back();
   await sleep(2500);
   if (!check(!(await inForeground()), "retour depuis le titre : l'appli se ferme")) await diag('retour au titre');
 } catch (e) {
