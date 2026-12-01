@@ -9,9 +9,8 @@ test('campagne complète en Mirage jusqu’à l’épilogue', async ({ page }) =
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('kevcadence.save', JSON.stringify({ version: 2, lastDifficulty: 'mirage' })));
   await page.goto('/?bot=1&vitesse=12');
+  // Premier lancement : « Jouer », le prologue, et la première étape enchaîne.
   await page.locator('[data-test=jouer]').click();
-  await skipStory(page, 'carte');
-  await page.locator('[data-stage="0"]').click();
   for (let i = 0; i < 7; i++) {
     await skipStory(page, 'jeu');
     await expect(page.locator('[data-test=resultats]')).toBeVisible({ timeout: 90_000 });

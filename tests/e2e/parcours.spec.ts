@@ -1,17 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { save, screen, skipStory } from './outils';
+import { save, screen, settle, skipStory } from './outils';
 
 test('parcours joueur : titre, prologue, première étape réussie, progression sauvegardée', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?bot=1&vitesse=8');
   await expect(page.getByText('CADENCE')).toBeVisible();
+  // Premier lancement : « Jouer » ouvre le prologue, qui enchaîne sur la première étape (en Caravane).
   await page.locator('[data-test=jouer]').click();
   await expect(page.getByText('Prologue')).toBeVisible();
-  await skipStory(page, 'carte');
-  await expect(page.locator('[data-stage="1"]')).toBeDisabled();
-  await page.locator('[data-diff=caravane]').click();
-  await page.locator('[data-stage="0"]').click();
   await skipStory(page, 'jeu');
   await expect(page.locator('[data-test=cadran]')).toBeVisible();
   await expect(page.locator('[data-test=resultats]')).toBeVisible({ timeout: 60_000 });
@@ -23,10 +20,12 @@ test('parcours joueur : titre, prologue, première étape réussie, progression 
   await page.locator('[data-test=continuer]').click();
   await expect.poll(() => screen(page)).toBe('recit');
   await expect(page.getByText('Les Dunes Rousses')).toBeVisible();
-  // Après rechargement, la deuxième étape est ouverte.
+  // Après rechargement, l'accueil propose l'étape 2 et la carte la montre ouverte.
   await page.goto('/');
-  await page.locator('[data-test=jouer]').click();
+  await expect(page.locator('[data-test=jouer]')).toContainText('Étape 2');
+  await page.locator('[data-test=carte]').click();
   await expect(page.locator('[data-stage="1"]')).toBeEnabled();
+  await expect(page.locator('[data-stage="2"]')).toBeDisabled();
   expect(errors).toEqual([]);
 });
 
@@ -36,8 +35,8 @@ test('vraies frappes au clavier ou au doigt, pause et reprise', async ({ page, i
     localStorage.setItem('kevcadence.save', JSON.stringify({ version: 2, story: { seen: ['prologue', 'intro:puits'] }, lastDifficulty: 'sentier' }));
   });
   await page.goto('/?muet=1');
+  // Étape 1 pas encore réussie : « Jouer » lance directement la partie.
   await page.locator('[data-test=jouer]').click();
-  await page.locator('[data-stage="0"]').click();
   await expect.poll(() => screen(page)).toBe('jeu');
   const dial = page.locator('[data-test=cadran]');
   const box = (await dial.boundingBox())!;
@@ -63,7 +62,6 @@ test('sans jouer, la caravane s’égare ; le mode Aide permet de finir', async 
   });
   await page.goto('/?vitesse=10');
   await page.locator('[data-test=jouer]').click();
-  await page.locator('[data-stage="0"]').click();
   await expect(page.locator('[data-test=echec]')).toBeVisible({ timeout: 60_000 });
   await page.getByText('Activer le mode Aide').click();
   await expect(page.locator('[data-test=resultats]')).toBeVisible({ timeout: 60_000 });
@@ -75,7 +73,7 @@ test('une sauvegarde corrompue ne bloque pas le jeu', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('kevcadence.save', '{pas du json'));
   await page.goto('/');
-  await expect(page.getByText('Partir en voyage')).toBeVisible();
+  await expect(page.locator('[data-test=jouer]')).toContainText('Jouer');
 });
 
 test('réglages : les choix sont gardés', async ({ page }) => {
@@ -94,14 +92,17 @@ test('téléphone en paysage : titre, cadran et résultats tiennent dans l’éc
     expect(b.y, `${sel} en haut`).toBeGreaterThanOrEqual(0);
     expect(b.y + b.height, `${sel} en bas`).toBeLessThanOrEqual(412);
   };
+  await settle(page);
   await inside('.logo');
   await inside('[data-test=jouer]');
+  await inside('.title-more');
   await page.locator('[data-test=jouer]').click();
-  await skipStory(page, 'carte');
-  await page.locator('[data-stage="0"]').click();
   await skipStory(page, 'jeu');
   await inside('[data-test=score]');
   await expect(page.locator('[data-test=resultats]')).toBeVisible({ timeout: 60_000 });
+  // Les éléments des résultats arrivent en file : on mesure une fois la file arrivée.
+  await settle(page);
   await inside('[data-test=note]');
+  await inside('[data-test=suite-recompense]');
   await inside('[data-test=continuer]');
 });
