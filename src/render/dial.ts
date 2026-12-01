@@ -12,7 +12,13 @@ import { dialLayout, GAUGE_K, gaugeWidth } from './layout';
 
 const TAU = Math.PI * 2;
 const JUDGE_LABEL = { parfait: 'PARFAIT', bien: 'BIEN', juste: 'JUSTE', rate: 'RATÉ' } as const;
-const JUDGE_COLOR = { parfait: '#ffe08a', bien: '#8ff0d8', juste: '#c9b8ff', rate: '#ff7a6b' } as const;
+export const JUDGE_COLOR = { parfait: '#ffe08a', bien: '#8ff0d8', juste: '#c9b8ff', rate: '#ff7a6b' } as const;
+/**
+ * Couleur de chaque signe, la même à toutes les étapes : frappe dorée, tenue corail, éclat turquoise.
+ * Les formes (disque, arc, losange fléché) portent aussi la règle ; les couleurs restent distinctes
+ * dans les trois daltonismes (tests/unit/palette.test.ts).
+ */
+export const NOTE_COLOR = { tap: '#f2c46b', hold: '#ff8a6b', swipe: '#3fd6c6' } as const;
 
 export interface DialStyle {
   accent: string;
@@ -98,6 +104,12 @@ export class DialRenderer {
       }
     }
     session.feedback.length = 0;
+  }
+
+  /** Position (px CSS) d'un instant du morceau sur l'anneau, et rayon d'un signe (main du guide). */
+  pointOf(session: Session, time: number): { x: number; y: number; r: number } {
+    const [x, y] = this.at(this.angleOf(session, time));
+    return { x, y, r: this.r * 0.085 };
   }
 
   private angleOf(session: Session, time: number): number {
@@ -245,7 +257,7 @@ export class DialRenderer {
       if (vis <= 0) continue;
       const veiled = n.echo && session.difficulty !== 'sentier';
       const a = this.angleOf(session, n.time);
-      const color = n.kind === 'hold' ? '#ff8a6b' : n.kind === 'swipe' ? '#3fd6c6' : this.style.accent;
+      const color = NOTE_COLOR[n.kind];
       g.globalAlpha = vis * (veiled ? 0.75 : 1);
       if (n.kind === 'hold') {
         const from = holding ? this.angleOf(session, Math.max(t, n.time)) : a;

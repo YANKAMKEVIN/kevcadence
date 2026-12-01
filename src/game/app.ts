@@ -66,6 +66,7 @@ export class App {
 
   applyLook(): void {
     document.documentElement.classList.toggle('high-contrast', this.save.data.settings.highContrast);
+    document.documentElement.classList.toggle('reduced-motion', this.save.data.settings.reducedMotion);
   }
 
   /** Écran de jeu en cours, s'il y en a un. */
@@ -98,6 +99,26 @@ export class App {
       return;
     }
     this.show('carte', mapScreen(this));
+  }
+
+  /**
+   * Tout premier voyage : prologue et arrivée au puits sur un seul écran de récit, dont le bouton
+   * « Jouer » lance aussitôt la première étape. La frappe s'apprend ensuite en jouant (main fantôme).
+   */
+  goFirstRun(): void {
+    const song = SONGS[0];
+    if (!song) return;
+    const stage = stageFor(song.id);
+    const lines = [...PROLOGUE, ...stage.intro];
+    this.show(
+      'recit',
+      storyScreen(this, { art: 'titre', accent: '#f2b84b', heading: 'Prologue', sub: 'La caravane' }, lines, null, () => {
+        const seen = this.save.data.story.seen;
+        for (const key of ['prologue', `intro:${song.id}`]) if (!seen.includes(key)) seen.push(key);
+        this.persist();
+        this.goPlay(0, this.save.data.lastDifficulty);
+      }, 'Jouer'),
+    );
   }
 
   /** Ouvre une étape : récit (première fois), leçon, puis la partie. */
