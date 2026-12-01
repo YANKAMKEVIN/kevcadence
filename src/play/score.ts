@@ -85,12 +85,17 @@ export class Scorer {
   }
 }
 
+/** Seuil de chaque note, de la meilleure à la moins bonne (D : en dessous de C). */
+export const GRADE_FLOORS: readonly (readonly [Grade, number])[] = [
+  ['S+', 990_000],
+  ['S', 950_000],
+  ['A', 900_000],
+  ['B', 800_000],
+  ['C', 700_000],
+];
+
 export function gradeOf(score: number): Grade {
-  if (score >= 990_000) return 'S+';
-  if (score >= 950_000) return 'S';
-  if (score >= 900_000) return 'A';
-  if (score >= 800_000) return 'B';
-  if (score >= 700_000) return 'C';
+  for (const [grade, floor] of GRADE_FLOORS) if (score >= floor) return grade;
   return 'D';
 }
 

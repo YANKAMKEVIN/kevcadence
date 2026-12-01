@@ -14,6 +14,22 @@ tombent exactement sur la musique : on frappe quand l'aiguille passe dessus.
 Sept étapes, sept morceaux synthétisés en direct (Web Audio), trois difficultés chacun
 (Sentier, Caravane, Mirage), un récit illustré, des sceaux à collectionner.
 
+### Premier voyage (version 1.3)
+
+- **Accueil à un seul gros bouton**, sous le pouce (centré à 75 % de la hauteur) : « Jouer » au premier
+  lancement, puis « Étape N » (l'étape à réussir), puis « Le voyage ». Carte, étalonnage et réglages
+  sont des boutons discrets dessous.
+- **Deux touchers avant de jouer** : « Jouer », puis « Jouer » sous le prologue (une page de récit, que
+  l'on peut lire avec « Suite »).
+- **Premier geste guidé** : sur la première partie, une main fantôme montre le signe doré, presse quand
+  l'aiguille l'atteint, et le reste de l'écran s'assombrit. On frappe à travers la main ; elle s'efface à
+  la première frappe réussie et ne revient plus (`src/play/guide.ts`, repère `guide:frappe` dans la sauvegarde).
+- **Fin de morceau** : un titre de victoire parmi huit, une phrase qui nomme la performance, les éléments
+  qui arrivent en file (toutes les 0,3 s, sans délai en mouvement réduit) et la récompense suivante en
+  dernier (`src/meta/praise.ts`). L'échec dit pourquoi (signes manqués, point du voyage) et se relance en un toucher.
+- **Couleurs** : chaque signe a sa couleur fixe (frappe dorée, tenue corail, éclat turquoise) et sa forme ;
+  les trois couleurs restent distinctes en protanopie, deutéranopie et tritanopie (ΔE ≥ 10, testé).
+
 ## L'appli Android
 
 **Installer sur le téléphone :** ouvrir https://github.com/yankamkevin/kevcadence/releases/latest/download/kevcadence.apk depuis le téléphone, puis ouvrir le fichier téléchargé et autoriser l'installation.
@@ -62,7 +78,7 @@ open ios/App/App.xcodeproj
 - Arbitre pur (`src/play/judge.ts`) : fenêtres ±45 / 90 / 135 ms, testé au milliseconde près.
 - Sauvegarde versionnée (v2) avec migration du format v1, validation champ par champ et copie de secours.
 - Rendu Canvas 2D : décor du cadran pré-rendu, particules à mémoire fixe, densité de pixels plafonnée à 2.
-- Tests : `npm test` (unitaires), `npm run e2e` (Playwright, mobile + ordinateur, dont la campagne complète jouée par le bot).
+- Tests : `npm test` (unitaires, dont palette et daltonisme, guide, éloges), `npm run e2e` (Playwright, mobile + ordinateur, dont la campagne complète jouée par le bot et la grille du top 10 mobile : bouton principal, touchers avant de jouer, premier geste en moins de 10 s, main fantôme, cibles de 44 px, contrastes). Port du serveur de test : `E2E_PORT` (4317 par défaut).
 - CI GitHub Actions bloquante (typage, lint, tests, build, parcours), publication GitHub Pages.
 
 ```

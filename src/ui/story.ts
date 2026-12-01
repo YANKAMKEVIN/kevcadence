@@ -10,13 +10,18 @@ export interface StoryHeader {
   sub: string;
 }
 
-export function storyScreen(app: App, head: StoryHeader, lines: readonly Line[], lesson: Stage['lesson'] | null, done: () => void): Screen {
+/**
+ * `playLabel` : le bouton de gauche ne « passe » plus, il lance la partie (bouton d'action doré) ;
+ * « Suite » devient discret. Sert au tout premier voyage, pour jouer en deux touchers.
+ */
+export function storyScreen(app: App, head: StoryHeader, lines: readonly Line[], lesson: Stage['lesson'] | null, done: () => void, playLabel?: string): Screen {
   let i = 0;
   const who = h('div', { class: 'who' });
   const text = h('div', { class: 'line', 'aria-live': 'polite' });
-  const next = button('Suite', () => advance(), 'btn small', { 'data-test': 'suite' });
-  const skip = button('Passer', () => (lesson && !card.classList.contains('lesson') ? showLesson() : finish()), 'btn ghost small');
-  const card = h('div', { class: 'card', style: `--accent:${head.accent}` }, who, text, h('div', { class: 'actions' }, skip, next));
+  const next = button('Suite', () => advance(), playLabel ? 'btn ghost small' : 'btn small', { 'data-test': 'suite' });
+  const skipNow = (): void => (lesson && !card.classList.contains('lesson') ? showLesson() : finish());
+  const skip = playLabel ? button(playLabel, skipNow, 'btn small', { 'data-test': 'jouer-recit' }) : button('Passer', skipNow, 'btn ghost small');
+  const card = h('div', { class: 'card', style: `--accent:${head.accent}` }, who, text, h('div', { class: 'actions' }, ...(playLabel ? [next, skip] : [skip, next])));
   const el = h(
     'section',
     { class: 'screen story', 'aria-label': head.heading },

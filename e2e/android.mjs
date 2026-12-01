@@ -1,7 +1,7 @@
 /**
  * Parcours complet de l'appli Android de KEVCADENCE sur un vrai Android (émulateur de la CI ou
  * téléphone branché en USB) : installation, démarrage, visuels et polices embarqués, pont natif,
- * prologue et carte au doigt, partie lancée, frappes réelles sur le cadran, bouton retour (pause,
+ * réglages et prologue au doigt, partie lancée (main fantôme du premier geste), frappes réelles sur le cadran, bouton retour (pause,
  * reprise après le compte à rebours), arrière-plan, paysage, cadence d'images, retour à la carte
  * puis sortie de l'appli.
  *
@@ -40,29 +40,21 @@ try {
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait : aucun débordement horizontal');
   await shot('1-titre');
 
-  // Prologue au doigt jusqu'à la carte, puis le bouton retour revient au titre.
-  await tapOn(page, '[data-test=jouer]');
-  await until(page, 'prologue au toucher de « Jouer »', () => window.__cadence.screen() === 'recit');
-  await shot('2-prologue');
-  if (!(await skipStory(page, 'carte'))) throw new Error('la carte du voyage ne s’est pas ouverte');
-  await shot('3-carte');
-  await back();
-  if (await until(page, 'retour depuis la carte : écran titre', () => window.__cadence.screen() === 'titre', 8000)) check(true, 'retour depuis la carte : écran titre');
-  else await diag('retour depuis la carte');
-
   // Mode Aide au doigt dans les réglages (la caravane ne s'égare pas pendant les mesures),
-  // puis le bouton retour revient au titre ; première étape au doigt.
+  // puis le bouton retour revient au titre.
   await tapOn(page, 'text=Réglages');
   await until(page, 'réglages au toucher', () => window.__cadence.screen() === 'reglages');
   await tapOn(page, '[data-test=reglage-assist]');
   check(await page.evaluate(() => window.__cadence.save().settings.assist === true), 'mode Aide activé au doigt');
   await back();
   if (await until(page, 'retour depuis les réglages : écran titre', () => window.__cadence.screen() === 'titre', 8000)) check(true, 'retour depuis les réglages : écran titre');
+
+  // Premier voyage : « Jouer », le prologue d'une page au doigt, et la première étape démarre.
   await tapOn(page, '[data-test=jouer]');
-  await until(page, 'carte', () => window.__cadence.screen() === 'carte');
-  await tapOn(page, '[data-stage="0"]');
-  await until(page, 'récit de la première étape', () => ['recit', 'jeu'].includes(window.__cadence.screen()));
+  await until(page, 'prologue au toucher de « Jouer »', () => window.__cadence.screen() === 'recit');
+  await shot('2-prologue');
   if (!(await skipStory(page, 'jeu'))) throw new Error('la partie n’a pas démarré');
+  check(await page.evaluate(() => !!document.querySelector('[data-test=guide]')), 'main fantôme du premier geste affichée');
 
   // Frappes réelles sur le cadran : elles arrivent au jeu sous forme de touchers.
   await page.evaluate(() => {
@@ -110,8 +102,10 @@ try {
   await until(page, 'pause avant de quitter', () => !!document.querySelector('[role=dialog][aria-label=Pause]'), 8000);
   await tapOn(page, 'text=Quitter');
   await until(page, 'retour à la carte depuis la partie', () => window.__cadence.screen() === 'carte', 15000);
+  await shot('3-carte');
   await back();
-  await until(page, 'retour au titre depuis la carte', () => window.__cadence.screen() === 'titre', 8000);
+  if (await until(page, 'retour depuis la carte : écran titre', () => window.__cadence.screen() === 'titre', 8000)) check(true, 'retour depuis la carte : écran titre');
+  else await diag('retour depuis la carte');
   await back();
   await sleep(2500);
   if (!check(!(await inForeground()), "retour depuis le titre : l'appli se ferme")) await diag('retour au titre');

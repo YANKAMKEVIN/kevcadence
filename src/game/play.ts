@@ -2,7 +2,10 @@
 import type { Difficulty } from '../core/types';
 import { arrange } from '../music/arrange';
 import { SONGS } from '../music/songs';
-import { applyResult, isCleared } from '../meta/progress';
+import { applyResult, clearedCount, isCleared } from '../meta/progress';
+import { FAIL_TITLE, failLine } from '../meta/praise';
+import { GUIDE_KEY, guideCue, needsGuide, type GuideCue } from '../play/guide';
+import { GuideOverlay } from '../ui/guide';
 import { Session } from '../play/session';
 import { AudioClock, VirtualClock, type Clock } from '../play/clock';
 import { botActions, type BotAction } from '../play/bot';
@@ -32,6 +35,9 @@ export class PlayScreen implements Screen {
   private readonly abort = new AbortController();
   private readonly observer: ResizeObserver;
   private shownScore = -1;
+  /** Main fantôme de la toute première partie (null ensuite). */
+  private readonly guide: GuideOverlay | null;
+  private readonly cue: GuideCue = { index: -1, phase: 'attente' };
 
   constructor(
     private readonly app: App,
@@ -52,9 +58,14 @@ export class PlayScreen implements Screen {
       h('div', { class: 'hud' }, h('div', { class: 'song' }, h('b', {}, song.title), h('span', {}, `Étape ${index + 1} · ${difficulty === 'sentier' ? 'Sentier' : difficulty === 'caravane' ? 'Caravane' : 'Mirage'}`)), this.scoreEl, pause),
     );
     this.el.querySelector('.backdrop')?.classList.add('dim');
+    this.guide = index === 0 && needsGuide(app.save.data.story.seen, clearedCount(app.save.data)) ? new GuideOverlay() : null;
+    if (this.guide) this.el.append(this.guide.el);
     this.renderer = new DialRenderer(this.canvas);
     this.renderer.setStyle({ accent: stage.accent, glow: stage.glow, approach: settings.approach, highContrast: settings.highContrast, reducedMotion: settings.reducedMotion });
-    this.observer = new ResizeObserver(() => this.renderer.resize());
+    this.observer = new ResizeObserver(() => {
+      this.renderer.resize();
+      this.guide?.relayout();
+    });
   }
 
   private sink() {
@@ -62,11 +73,24 @@ export class PlayScreen implements Screen {
     return {
       hit: (kind: 'tap' | 'swipe' | 'hold', perfect: boolean) => {
         app.audio()?.hit(kind, perfect);
+        this.firstGesture();
         if (app.save.data.settings.haptics) navigator.vibrate?.(perfect ? 12 : 6);
       },
       miss: () => app.audio()?.miss(),
     };
   }
+
+  /** Première frappe réussie : la main s'efface et ne reviendra plus. */
+  private firstGesture(): void {
+    if (!this.guide?.active) return;
+    this.guide.finish();
+    const seen = this.app.save.data.story.seen;
+    if (!seen.includes(GUIDE_KEY)) seen.push(GUIDE_KEY);
+    this.app.persist();
+  }
+
+  private isDone = (i: number): boolean => this.session.judge.isDone(i);
+  private point = (i: number): { x: number; y: number; r: number } => this.renderer.pointOf(this.session, this.session.notes[i]?.time ?? 0);
 
   start(): void {
     this.observer.observe(this.canvas);
@@ -112,6 +136,7 @@ export class PlayScreen implements Screen {
       this.scoreEl.textContent = score.toLocaleString('fr-FR');
     }
     this.renderer.draw(this.session, t);
+    if (this.guide?.active) this.guide.update(guideCue(this.session.notes, this.isDone, t, this.session.timeline.barDur, this.cue), this.point);
     if (this.session.state !== 'jeu' && !this.ended) this.end();
   };
 
@@ -205,9 +230,9 @@ export class PlayScreen implements Screen {
         h(
           'div',
           { class: 'panel', role: 'dialog', 'aria-label': 'Échec', 'data-test': 'echec' },
-          h('h2', {}, 'La caravane s’est égarée'),
-          h('p', { class: 'quote' }, 'Le souffle est retombé. Respire, et reprends la cadence.'),
-          button('Réessayer', () => this.app.goPlay(this.index, this.difficulty), 'btn'),
+          h('h2', {}, FAIL_TITLE),
+          h('p', { class: 'why', 'data-test': 'pourquoi' }, failLine(result, this.session.progress())),
+          button('Réessayer', () => this.app.goPlay(this.index, this.difficulty), 'btn', { 'data-test': 'reessayer' }),
           button('Activer le mode Aide', () => {
             save.settings.assist = true;
             this.app.persist();
