@@ -1,7 +1,8 @@
-import '@fontsource/marcellus/400.css';
 import '@fontsource/nunito-sans/400.css';
 import '@fontsource/nunito-sans/700.css';
 import '@fontsource/nunito-sans/800.css';
+import './ui/sable/lettrage.css';
+import './ui/sable/matiere.css';
 import './ui/styles.css';
 import { App } from './game/app';
 import { parseParams } from './game/params';

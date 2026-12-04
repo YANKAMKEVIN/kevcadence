@@ -1,7 +1,8 @@
 /** Réglages : volumes, décalage, confort et accessibilité. */
 import type { App, Screen } from '../game/app';
 import type { Settings } from '../save/schema';
-import { backdrop, button, h } from './dom';
+import { h } from './dom';
+import { noteButton } from './sable/corde';
 
 export function settingsScreen(app: App): Screen {
   const s = app.save.data.settings;
@@ -43,34 +44,34 @@ export function settingsScreen(app: App): Screen {
     'div',
     { class: 'field' },
     h('label', {}, 'Décalage audio', h('small', {}, 'Positif si tes frappes tombent en retard')),
-    h('div', { class: 'stepper' }, button('−', () => nudge(-5), 'btn ghost small', { 'aria-label': 'Diminuer' }), out, button('+', () => nudge(5), 'btn ghost small', { 'aria-label': 'Augmenter' })),
+    h('div', { class: 'stepper' }, noteButton('−', () => nudge(-5), { 'aria-label': 'Diminuer' }, 'nu grande'), out, noteButton('+', () => nudge(5), { 'aria-label': 'Augmenter' }, 'nu grande')),
   );
 
   let armed = false;
-  const reset = button('Effacer la progression', () => {
+  const reset = noteButton('Effacer la progression', () => {
     if (!armed) {
       armed = true;
-      reset.textContent = 'Toucher encore pour confirmer';
+      (reset.firstElementChild ?? reset).textContent = 'Toucher encore pour confirmer';
       return;
     }
     app.save.reset();
     app.persist();
     app.applyLook();
     app.goTitle();
-  }, 'btn ghost');
+  });
 
   const el = h(
     'section',
-    { class: 'screen settings', 'aria-label': 'Réglages' },
-    backdrop('titre', '#f2b84b'),
-    h('div', { class: 'topbar layer' }, button('‹', () => app.goTitle(), 'btn ghost small', { 'aria-label': 'Retour' }), h('h2', {}, 'Réglages')),
+    { class: 'screen settings sable', 'aria-label': 'Réglages' },
+    h('header', { class: 'sangle cuir layer' }, noteButton('‹', () => app.goTitle(), { 'aria-label': 'Retour' }, 'nu'), h('h2', {}, 'Réglages')),
+    h('div', { class: 'cisele sous-sangle', 'aria-hidden': 'true' }),
     h(
       'div',
       { class: 'list' },
       range('music', 'Musique', 'Volume des morceaux', 0, 1, 0.05),
       range('sfx', 'Tambour', 'Volume de tes frappes', 0, 1, 0.05),
       offset,
-      button('Étalonner automatiquement', () => app.goCalibrate(), 'btn ghost'),
+      noteButton('Étalonner automatiquement', () => app.goCalibrate()),
       range('approach', 'Annonce des signes', 'Plus court = signes visibles plus tard', 0.5, 1, 0.05),
       toggle('assist', 'Mode Aide', 'La caravane ne s’égare jamais (le score reste noté)'),
       toggle('haptics', 'Vibrations', 'Sur les téléphones compatibles'),
@@ -79,6 +80,5 @@ export function settingsScreen(app: App): Screen {
       reset,
     ),
   );
-  el.querySelector('.backdrop')?.classList.add('dim');
   return { el };
 }

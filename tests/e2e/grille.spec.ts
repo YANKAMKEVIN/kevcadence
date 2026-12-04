@@ -1,6 +1,6 @@
 // Grille tirée du top 10 mobile, mesurée sur un téléphone debout : un seul gros bouton sous le pouce,
 // deux touchers au plus avant de jouer, main fantôme jusqu'à la première frappe réussie (en moins
-// de 10 s), cibles d'au moins 44 px, textes lisibles, fin de morceau en file.
+// de 10 s), cibles d'au moins 48 px, textes lisibles, fin de morceau en file.
 import { expect, test, type Page } from '@playwright/test';
 import { lowContrast, save, screen, settle, skipStory, smallTargets } from './outils';
 
@@ -31,23 +31,25 @@ test('grille : un bouton sous le pouce, deux touchers, premier geste guidé en m
   await settle(page);
   const { height: h } = page.viewportSize()!;
 
-  // Accueil : un seul bouton d'action (doré), d'au moins 240 × 52 px, centré entre 72 et 79 % de la hauteur.
+  // Accueil : un seul bouton d'action (la corde), d'au moins 240 × 52 px, centré entre 72 et 79 % de la hauteur.
   const hero = (await page.locator('[data-test=jouer]').boundingBox())!;
   const centre = (hero.y + hero.height / 2) / h;
   expect(hero.width, 'largeur du bouton principal').toBeGreaterThanOrEqual(240);
   expect(hero.height, 'hauteur du bouton principal').toBeGreaterThanOrEqual(52);
   expect(centre, 'centre du bouton principal (fraction de la hauteur)').toBeGreaterThanOrEqual(0.72);
   expect(centre).toBeLessThanOrEqual(0.79);
-  await expect(page.locator('.title .btn:not(.ghost)')).toHaveCount(1);
-  await expect(page.locator('[data-test=jouer]')).toContainText('Jouer');
-  // Texte foncé sur le laiton : lisible jusque sur l'arrêt le plus sombre du dégradé (#c98e3a).
-  for (const sel of ['[data-test=jouer] span', '[data-test=jouer] small']) {
+  await expect(page.locator('.title .corde')).toHaveCount(1);
+  await expect(page.locator('[data-test=jouer]')).toContainText('Pincer la corde');
+  // Texte clair et sous-titre d'argent sur l'indigo touareg de la corde.
+  const fond = rgb(await page.locator('[data-test=jouer] .corde-fond').evaluate((e) => getComputedStyle(e).backgroundColor));
+  expect(fond).toEqual([29, 47, 111]);
+  for (const sel of ['[data-test=jouer] .corde-texte', '[data-test=jouer] small']) {
     const c = rgb(await page.locator(sel).evaluate((e) => getComputedStyle(e).color));
-    expect(contrast(c, [201, 142, 58]), `contraste de « ${sel} »`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c, fond), `contraste de « ${sel} »`).toBeGreaterThanOrEqual(4.5);
   }
   expect(await smallTargets(page), 'cibles de l’accueil').toEqual([]);
 
-  // Deux touchers au plus avant de jouer : « Jouer », puis « Jouer » sous le récit d'une page.
+  // Deux touchers au plus avant de jouer : « Pincer la corde », puis de nouveau sous le récit d'une page.
   let touches = 0;
   await touch(page, '[data-test=jouer]');
   touches++;
@@ -86,7 +88,7 @@ test('grille : un bouton sous le pouce, deux touchers, premier geste guidé en m
   console.log(`grille : ${test.info().annotations.at(-1)?.description}`);
   expect((await save(page)).story.seen).toContain('guide:frappe');
 
-  // La main ne revient pas : au retour, « Jouer » mène droit à la partie, sans guide.
+  // La main ne revient pas : au retour, la corde mène droit à la partie, sans guide.
   await page.goto('/?muet=1');
   await touch(page, '[data-test=jouer]');
   await expect.poll(() => screen(page)).toBe('jeu');
@@ -111,12 +113,12 @@ test('grille : fin de morceau en file, titre qui varie, récompense en dernier',
   await settle(page);
   expect(WIN_TITLES).toContain((await page.locator('[data-test=titre-victoire]').textContent())!.trim());
   await expect(page.locator('[data-test=exploit]')).toContainText('Tout parfait');
-  // Après une victoire : « Rejouer » et « Étape suivante » (pas de « Revanche »).
-  await expect(page.locator('.results .row button')).toHaveText(['Rejouer', 'Étape suivante']);
+  // Après une victoire : « Rechanter » et « Étape suivante » (pas de « Revanche »).
+  await expect(page.locator('.results .row button')).toHaveText(['Rechanter', 'Étape suivante']);
   expect(await smallTargets(page), 'cibles des résultats').toEqual([]);
   expect(await lowContrast(page, ['.results .panel .hint', '.exploit', '.next-reward', '.stats span', '.stats b', '.badge', '.quote'])).toEqual([]);
 
-  // Carte et réglages : cibles de 44 px au moins, textes lisibles.
+  // Carte et réglages : cibles de 48 px au moins, textes lisibles.
   await page.goto('/');
   await page.locator('[data-test=carte]').click();
   await expect.poll(() => screen(page)).toBe('carte');

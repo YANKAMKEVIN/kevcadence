@@ -1,0 +1,16 @@
+/* HUD de la partie : portée d'argent, plaque de score ciselée, chevillier de pause. */
+.hud { position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; align-items: flex-start; gap: 10px; pointer-events: none; }
+.hud .song { position: relative; flex: 1; min-width: 0; padding-bottom: 26px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85); }
+.hud .song b { display: block; font: 700 1.1rem/1.25 var(--display); color: #fff1cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud .song span { font-size: 0.75rem; font-weight: 700; color: var(--argent); }
+.hud .hud-portee { position: absolute; left: 0; right: 0; bottom: 0; max-width: 220px; }
+
+.hud .score { min-width: 96px; height: 44px; padding: 0 16px; font: 800 1.35rem/44px var(--ui); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; text-align: center; }
+
+.hud .pause { position: relative; pointer-events: auto; flex: none; width: 48px; height: 48px; margin-top: -2px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pause-fond { position: absolute; inset: 0; background: var(--cuir); clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 12px) 100%, 12px 100%, 0 calc(100% - 12px), 0 12px); }
+.pause-fond::after { content: ''; position: absolute; inset: 4px; border: 1.5px dashed rgba(217, 154, 78, 0.6); clip-path: inherit; }
+.deux-cordes { position: absolute; inset: 10px; width: 28px; height: 28px; }
+.deux-cordes line { stroke: var(--argent); stroke-width: 2; }
+.deux-cordes rect { fill: var(--argent); }
+.hud .pause:active .pause-fond { transform: scale(0.94); }

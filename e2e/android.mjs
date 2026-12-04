@@ -14,7 +14,7 @@ const APK = process.argv[2] || 'android/app/build/outputs/apk/debug/app-debug.ap
 const screen = (page) => page.evaluate(() => window.__cadence?.screen() ?? '');
 const paused = (page) => page.evaluate(() => !!document.querySelector('[role=dialog][aria-label=Pause]'));
 
-/** Avance dans un récit au doigt (bouton « Suite » puis « Jouer ») jusqu'à l'écran voulu. */
+/** Avance dans un récit au doigt (bouton « Suite » puis « Pincer la corde ») jusqu'à l'écran voulu. */
 async function skipStory(page, to) {
   for (let i = 0; i < 14 && (await screen(page)) === 'recit'; i++) {
     await tapOn(page, '[data-test=suite]');
@@ -34,7 +34,7 @@ try {
     .then(() => true, () => false);
   check(artOk, 'illustration du titre embarquée et chargée');
   await page.evaluate(() => document.fonts.ready);
-  check(await page.evaluate(() => document.fonts.check('20px Marcellus') && [...document.fonts].some((f) => f.family.includes('Marcellus') && f.status === 'loaded')), 'polices embarquées chargées (hors ligne)');
+  check(await page.evaluate(() => document.fonts.check('20px "Reem Kufi"') && [...document.fonts].some((f) => f.family.includes('Reem Kufi') && f.status === 'loaded')), 'polices embarquées chargées (hors ligne)');
   check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');
   check((await sh('logcat -d -s Capacitor/Console:*')).includes(`KEVCADENCE natif prêt v${VERSION}`), `plugin App branché (journal : « natif prêt v${VERSION} »)`);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait : aucun débordement horizontal');
@@ -49,9 +49,9 @@ try {
   await back();
   if (await until(page, 'retour depuis les réglages : écran titre', () => window.__cadence.screen() === 'titre', 8000)) check(true, 'retour depuis les réglages : écran titre');
 
-  // Premier voyage : « Jouer », le prologue d'une page au doigt, et la première étape démarre.
+  // Premier voyage : « Pincer la corde », le prologue d'une page au doigt, et la première étape démarre.
   await tapOn(page, '[data-test=jouer]');
-  await until(page, 'prologue au toucher de « Jouer »', () => window.__cadence.screen() === 'recit');
+  await until(page, 'prologue au toucher de « Pincer la corde »', () => window.__cadence.screen() === 'recit');
   await shot('2-prologue');
   if (!(await skipStory(page, 'jeu'))) throw new Error('la partie n’a pas démarré');
   check(await page.evaluate(() => !!document.querySelector('[data-test=guide]')), 'main fantôme du premier geste affichée');

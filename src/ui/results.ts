@@ -5,7 +5,9 @@ import type { RunResult } from '../meta/progress';
 import { SONGS } from '../music/songs';
 import { stageFor } from '../story/stages';
 import { nextReward, performanceLine, winTitle } from '../meta/praise';
-import { backdrop, button, h } from './dom';
+import { backdrop, h } from './dom';
+import { cordeButton, noteButton } from './sable/corde';
+import { MOTS } from './sable/vocabulaire';
 
 export function resultsScreen(app: App, index: number, r: RunResult, isRecord: boolean, firstClear: boolean): Screen {
   const song = SONGS[index];
@@ -33,7 +35,8 @@ export function resultsScreen(app: App, index: number, r: RunResult, isRecord: b
     backdrop(stage.art, stage.accent),
     h(
       'div',
-      { class: 'panel layer' },
+      { class: 'panel cuir layer' },
+      h('div', { class: 'cisele', 'aria-hidden': 'true' }),
       q(h('div', { class: 'hint' }, `${song.title} · ${DIFFICULTY_LABEL[r.difficulty]}`)),
       q(h('h2', { class: 'win-title', 'data-test': 'titre-victoire' }, winTitle(r))),
       q(h('div', { class: 'big-grade', 'data-test': 'note' }, r.grade)),
@@ -56,11 +59,11 @@ export function resultsScreen(app: App, index: number, r: RunResult, isRecord: b
       h(
         'div',
         { class: 'row' },
-        button('Rejouer', () => {
+        noteButton(MOTS.rechanter, () => {
           app.click();
           app.goPlay(index, r.difficulty);
-        }, 'btn ghost'),
-        button(firstClear && !last ? 'Étape suivante' : 'Continuer', goNext, 'btn', { 'data-test': 'continuer' }),
+        }, { 'data-test': 'rechanter' }),
+        cordeButton(firstClear && !last ? MOTS.suivante : MOTS.continuer, goNext, { 'data-test': 'continuer' }),
       ),
     ),
   );

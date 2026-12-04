@@ -14,12 +14,35 @@ tombent exactement sur la musique : on frappe quand l'aiguille passe dessus.
 Sept étapes, sept morceaux synthétisés en direct (Web Audio), trois difficultés chacun
 (Sentier, Caravane, Mirage), un récit illustré, des sceaux à collectionner.
 
+### Partition de sable (version 1.4)
+
+L'interface est fabriquée avec ce dont parle le jeu : la partition que les dunes chantent, et l'imzad,
+le violon à une corde des Touaregs.
+
+- **Matière** : sable ridé par le vent (accueil, carte, réglages), cuir tanné surpiqué (récit, pause, fin
+  de morceau, étalonnage), argent ciselé touareg (bandes de triangles gravés, plaques aux bouts entaillés).
+  Palette : sable `#D99A4E`, bleu touareg `#1D2F6F`, argent `#C9CED6`, cuir `#3A2414`.
+- **Lettrage** : Reem Kufi (coufique géométrique), embarquée dans `src/ui/sable/polices/` (latin et
+  latin-ext, woff2, licence SIL OFL 1.1 à côté).
+- **Bouton** : la corde. Une bande indigo, liserée d'argent, où une corde est tendue entre deux chevilles ;
+  on la pince, elle vibre. Les actions secondaires sont des **notes** (tête en losange) posées sur une ligne
+  de dune. La difficulté se choisit entre trois cordes d'épaisseurs croissantes ; chaque étape de la carte
+  est une corde de la portée.
+- **Verbe** : « Pincer la corde » remplace « Jouer » (« Rechanter » pour rejouer une étape).
+- **Mouvement** : sur l'accueil, le titre est posé sur une portée de cinq lignes de dune où des grains de
+  sable glissent le long des crêtes (transform et opacité seulement) ; coupé en mouvement réduit (système
+  ou réglage du jeu), comme la vibration de la corde.
+- **HUD** : le morceau posé sur une portée d'argent, le score gravé sur une plaque d'argent, la pause en
+  chevillier de cuir à deux cordes.
+- Code : un module par composant d'habillage dans `src/ui/sable/` (matière, lettrage, corde et note,
+  portée, feuille de sable, HUD, vocabulaire).
+
 ### Premier voyage (version 1.3)
 
-- **Accueil à un seul gros bouton**, sous le pouce (centré à 75 % de la hauteur) : « Jouer » au premier
-  lancement, puis « Étape N » (l'étape à réussir), puis « Le voyage ». Carte, étalonnage et réglages
+- **Accueil à un seul gros bouton**, sous le pouce (centré à 75 % de la hauteur) : il mène à l'étape à
+  réussir, puis à la carte (« Relire la partition » depuis la version 1.4). Carte, étalonnage et réglages
   sont des boutons discrets dessous.
-- **Deux touchers avant de jouer** : « Jouer », puis « Jouer » sous le prologue (une page de récit, que
+- **Deux touchers avant de jouer** : la corde de l'accueil, puis celle du prologue (une page de récit, que
   l'on peut lire avec « Suite »).
 - **Premier geste guidé** : sur la première partie, une main fantôme montre le signe doré, presse quand
   l'aiguille l'atteint, et le reste de l'écran s'assombrit. On frappe à travers la main ; elle s'efface à
@@ -78,7 +101,7 @@ open ios/App/App.xcodeproj
 - Arbitre pur (`src/play/judge.ts`) : fenêtres ±45 / 90 / 135 ms, testé au milliseconde près.
 - Sauvegarde versionnée (v2) avec migration du format v1, validation champ par champ et copie de secours.
 - Rendu Canvas 2D : décor du cadran pré-rendu, particules à mémoire fixe, densité de pixels plafonnée à 2.
-- Tests : `npm test` (unitaires, dont palette et daltonisme, guide, éloges), `npm run e2e` (Playwright, mobile + ordinateur, dont la campagne complète jouée par le bot et la grille du top 10 mobile : bouton principal, touchers avant de jouer, premier geste en moins de 10 s, main fantôme, cibles de 44 px, contrastes). Port du serveur de test : `E2E_PORT` (4317 par défaut).
+- Tests : `npm test` (unitaires, dont palette et daltonisme, guide, éloges, identité « partition de sable »), `npm run e2e` (Playwright, mobile + ordinateur, dont la campagne complète jouée par le bot, la grille du top 10 mobile : bouton principal, touchers avant de jouer, premier geste en moins de 10 s, main fantôme, cibles de 48 px, contrastes ; et l'identité : corde, notes, portée, focus clavier, mouvement réduit). Port du serveur de test : `E2E_PORT` (4317 par défaut).
 - CI GitHub Actions bloquante (typage, lint, tests, build, parcours), publication GitHub Pages.
 
 ```

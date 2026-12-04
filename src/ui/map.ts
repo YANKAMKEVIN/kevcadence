@@ -4,7 +4,8 @@ import { DIFFICULTIES, DIFFICULTY_LABEL, type Difficulty } from '../core/types';
 import { MAX_SEALS, isUnlocked, record, seals, totalSeals } from '../meta/progress';
 import { SONGS } from '../music/songs';
 import { STAGES } from '../story/stages';
-import { artUrl, backdrop, button, h } from './dom';
+import { artUrl, h } from './dom';
+import { fil, noteButton, pluck } from './sable/corde';
 
 export function mapScreen(app: App): Screen {
   const save = app.save.data;
@@ -25,8 +26,10 @@ export function mapScreen(app: App): Screen {
             app.click();
             renderSeg();
             renderList();
+            const picked = seg.querySelector<HTMLElement>(`[data-diff=${d}]`);
+            if (picked) pluck(picked);
           },
-        }, DIFFICULTY_LABEL[d]),
+        }, h('span', {}, DIFFICULTY_LABEL[d]), h('span', { class: 'fil-seul', 'aria-hidden': 'true' }, fil())),
       ),
     );
   };
@@ -47,6 +50,7 @@ export function mapScreen(app: App): Screen {
             'data-stage': i,
             disabled: !open,
             'aria-label': open ? `${song.title}, étape ${i + 1}` : `Étape ${i + 1} verrouillée`,
+            onpointerdown: (e: Event) => pluck(e.currentTarget as HTMLElement),
             onclick: () => {
               app.click(true);
               app.persist();
@@ -68,7 +72,8 @@ export function mapScreen(app: App): Screen {
               rec?.allPerfect ? h('span', { class: 'badge or' }, 'TOUT PARFAIT') : rec?.fullCombo ? h('span', { class: 'badge' }, 'SÉRIE COMPLÈTE') : null,
             ),
           ),
-          h('span', { class: 'num' }, String(i + 1)),
+          h('span', { class: 'num plaque' }, String(i + 1)),
+          h('span', { class: 'fil-etape', 'aria-hidden': 'true' }, fil()),
         );
         return card;
       }),
@@ -79,22 +84,21 @@ export function mapScreen(app: App): Screen {
   renderList();
   const el = h(
     'section',
-    { class: 'screen map', 'aria-label': 'Carte du voyage' },
-    backdrop('titre', '#f2b84b'),
+    { class: 'screen map sable', 'aria-label': 'Carte du voyage' },
     h(
-      'div',
-      { class: 'topbar layer' },
-      button('‹', () => {
+      'header',
+      { class: 'sangle cuir layer' },
+      noteButton('‹', () => {
         app.click();
         app.goTitle();
-      }, 'btn ghost small', { 'aria-label': 'Retour' }),
+      }, { 'aria-label': 'Retour' }, 'nu'),
       h('h2', {}, 'Le voyage'),
-      h('span', { class: 'seals' }, `◆ ${totalSeals(save)}/${MAX_SEALS}`),
-      save.story.endingSeen ? button('Épilogue', () => app.goEnding(), 'btn ghost small') : null,
+      h('span', { class: 'seals plaque', 'aria-label': `${totalSeals(save)} sceaux sur ${MAX_SEALS}` }, `◆ ${totalSeals(save)}/${MAX_SEALS}`),
+      save.story.endingSeen ? noteButton('Épilogue', () => app.goEnding()) : null,
     ),
+    h('div', { class: 'cisele sous-sangle', 'aria-hidden': 'true' }),
     seg,
     list,
   );
-  el.querySelector('.backdrop')?.classList.add('dim');
   return { el };
 }

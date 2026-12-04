@@ -178,7 +178,7 @@ export class DialRenderer {
     const bar = session.timeline.bars[session.timeline.barAt(Math.max(0, t))];
     if (bar && t >= 0) {
       g.fillStyle = 'rgba(255,241,207,0.85)';
-      g.font = `${Math.round(Math.max(14, r * 0.1))}px Marcellus, serif`;
+      g.font = `500 ${Math.round(Math.max(14, r * 0.1))}px "Reem Kufi", serif`;
       g.fillText(bar.section.name, cx, cy + r * 1.72);
     }
   }
@@ -397,12 +397,12 @@ export class DialRenderer {
     g.textBaseline = 'middle';
     if (t < 0) {
       g.fillStyle = '#fff4d6';
-      g.font = `${Math.round(this.r * 0.2)}px Marcellus, serif`;
+      g.font = `500 ${Math.round(this.r * 0.2)}px "Reem Kufi", serif`;
       g.fillText('Prête…', this.cx, this.cy + this.r * 0.3);
     }
     if (combo >= 3) {
       g.fillStyle = '#fff4d6';
-      g.font = `${Math.round(this.r * 0.26)}px Marcellus, serif`;
+      g.font = `500 ${Math.round(this.r * 0.26)}px "Reem Kufi", serif`;
       g.fillText(String(combo), this.cx, this.cy + this.r * 0.28);
       g.fillStyle = 'rgba(247,212,136,0.8)';
       g.font = `700 ${Math.round(this.r * 0.07)}px "Nunito Sans", sans-serif`;
@@ -424,7 +424,7 @@ export class DialRenderer {
     g.globalAlpha = clamp(1 - (age - 0.35) / 0.25, 0, 1);
     g.textAlign = 'center';
     g.fillStyle = p.color;
-    g.font = `${Math.round(this.r * (0.13 + 0.03 * (1 - k)))}px Marcellus, serif`;
+    g.font = `500 ${Math.round(this.r * (0.13 + 0.03 * (1 - k)))}px "Reem Kufi", serif`;
     g.fillText(p.text, this.cx, this.cy - this.r * 0.12);
     if (p.sub) {
       g.font = `700 ${Math.round(this.r * 0.065)}px "Nunito Sans", sans-serif`;
