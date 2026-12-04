@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { JUDGE_COLOR, NOTE_COLOR } from '../../src/render/dial';
 import { type Deficiency, type Rgb, contrast, deltaE, hex, simulate } from './support/vision';
 
-const css = readFileSync(new URL('../../src/ui/styles.css', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../../src/ui/styles.css', import.meta.url), 'utf8') + readFileSync(new URL('../../src/ui/sable/matiere.css', import.meta.url), 'utf8');
 const token = (name: string): Rgb => {
   const m = css.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`));
   if (!m) throw new Error(`jeton introuvable : ${name}`);
@@ -28,12 +28,32 @@ describe('palette : lisibilité (4,5:1 au moins)', () => {
     }
   });
 
-  it('texte brun sur le bouton doré, jusqu’au bas du dégradé', () => {
-    for (const stop of ['#ffe3a1', '#f2c46b', '#c98e3a']) {
-      expect(contrast(hex('#2a1806'), hex(stop)), `bouton ${stop}`).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(hex('#3b2309'), hex(stop)), `sous-titre ${stop}`).toBeGreaterThanOrEqual(4.5);
+  it('la corde : texte clair et sous-titre d’argent sur l’indigo touareg', () => {
+    expect(contrast(hex('#f1f3f6'), token('indigo'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('argent'), token('indigo'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('encres sur le sable, jusque dans le creux sombre d’une ride', () => {
+    // Ride la plus sombre : le trait de cuir de --rides, à son opacité, posé sur le sable.
+    const ride = css.match(/--rides:.*?stroke='%233a2414' stroke-opacity='([\d.]+)'/);
+    if (!ride) throw new Error('rides de sable introuvables');
+    const creux = over(token('cuir'), Number(ride[1]), token('sable'));
+    for (const bg of [token('sable'), creux]) {
+      expect(contrast(token('cuir'), bg), 'cuir sur sable').toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('cuir-doux'), bg), 'cuir doux sur sable').toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token('indigo'), bg), 'indigo sur sable').toBeGreaterThanOrEqual(4.5);
     }
-    expect(css).toMatch(/\.btn \{[^}]*color: #2a1806/);
+  });
+
+  it('encres sur le cuir et sur l’argent', () => {
+    expect(contrast(token('sable-clair'), token('cuir'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('sable'), token('cuir'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('argent'), token('cuir'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('cuir'), token('argent'))).toBeGreaterThanOrEqual(4.5);
+    const m = css.match(/--doux-cuir:\s*rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/);
+    if (!m) throw new Error('jeton --doux-cuir introuvable');
+    const doux: Rgb = [Number(m[1]), Number(m[2]), Number(m[3])];
+    expect(contrast(over(doux, Number(m[4]), token('cuir')), token('cuir')), 'doux sur cuir').toBeGreaterThanOrEqual(4.5);
   });
 
   it('pastilles et jugements lisibles', () => {

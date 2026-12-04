@@ -25,7 +25,7 @@ export async function settle(page: Page): Promise<void> {
   );
 }
 
-/** Cibles visibles (boutons, champs) de moins de 44 × 44 px CSS. */
+/** Cibles visibles (boutons, champs) de moins de 48 × 48 px CSS. */
 export const smallTargets = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>('button, a, input, [role=button]')]
@@ -36,7 +36,7 @@ export const smallTargets = (page: Page) =>
         const r = target.getBoundingClientRect();
         return { t: (e.textContent || e.getAttribute('aria-label') || e.id).trim().slice(0, 24), w: Math.round(r.width), h: Math.round(r.height) };
       })
-      .filter((r) => r.w < 44 || r.h < 44),
+      .filter((r) => r.w < 48 || r.h < 48),
   );
 
 /**

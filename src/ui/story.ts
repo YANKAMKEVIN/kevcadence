@@ -1,7 +1,9 @@
 /** Scènes de récit : dialogues sur fond peint, puis éventuelle leçon de mécanique. */
 import type { App, Screen } from '../game/app';
 import type { Line, Stage } from '../story/stages';
-import { backdrop, button, h } from './dom';
+import { backdrop, h } from './dom';
+import { cordeButton, noteButton } from './sable/corde';
+import { MOTS } from './sable/vocabulaire';
 
 export interface StoryHeader {
   art: string;
@@ -11,17 +13,18 @@ export interface StoryHeader {
 }
 
 /**
- * `playLabel` : le bouton de gauche ne « passe » plus, il lance la partie (bouton d'action doré) ;
- * « Suite » devient discret. Sert au tout premier voyage, pour jouer en deux touchers.
+ * `playLabel` : le bouton de droite ne « passe » plus, il lance la partie (la corde à pincer) ;
+ * « Suite » devient une note discrète. Sert au tout premier voyage, pour jouer en deux touchers.
  */
 export function storyScreen(app: App, head: StoryHeader, lines: readonly Line[], lesson: Stage['lesson'] | null, done: () => void, playLabel?: string): Screen {
   let i = 0;
   const who = h('div', { class: 'who' });
   const text = h('div', { class: 'line', 'aria-live': 'polite' });
-  const next = button('Suite', () => advance(), playLabel ? 'btn ghost small' : 'btn small', { 'data-test': 'suite' });
+  const next = playLabel ? noteButton('Suite', () => advance(), { 'data-test': 'suite' }) : cordeButton('Suite', () => advance(), { 'data-test': 'suite' }, undefined, 'petite');
   const skipNow = (): void => (lesson && !card.classList.contains('lesson') ? showLesson() : finish());
-  const skip = playLabel ? button(playLabel, skipNow, 'btn small', { 'data-test': 'jouer-recit' }) : button('Passer', skipNow, 'btn ghost small');
-  const card = h('div', { class: 'card', style: `--accent:${head.accent}` }, who, text, h('div', { class: 'actions' }, ...(playLabel ? [next, skip] : [skip, next])));
+  const skip = playLabel ? cordeButton(playLabel, skipNow, { 'data-test': 'jouer-recit' }, undefined, 'petite') : noteButton('Passer', skipNow);
+  const band = (): HTMLElement => h('div', { class: 'cisele', 'aria-hidden': 'true' });
+  const card = h('div', { class: 'card cuir', style: `--accent:${head.accent}` }, band(), who, text, h('div', { class: 'actions' }, ...(playLabel ? [next, skip] : [skip, next])));
   const el = h(
     'section',
     { class: 'screen story', 'aria-label': head.heading },
@@ -41,9 +44,10 @@ export function storyScreen(app: App, head: StoryHeader, lines: readonly Line[],
     if (!lesson) return finish();
     card.classList.add('lesson');
     card.replaceChildren(
+      band(),
       h('h3', {}, `Nouveau : ${lesson.title}`),
       h('div', { class: 'line' }, lesson.text),
-      h('div', { class: 'actions' }, h('span', { class: 'hint' }, 'Prête ?'), button('Jouer', () => finish(), 'btn small', { 'data-test': 'suite' })),
+      h('div', { class: 'actions' }, h('span', { class: 'hint' }, 'Prête ?'), cordeButton(MOTS.pincer, () => finish(), { 'data-test': 'suite' }, undefined, 'petite')),
     );
   };
 

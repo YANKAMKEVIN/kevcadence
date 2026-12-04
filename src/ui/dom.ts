@@ -17,7 +17,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   return el;
 }
 
-export function button(label: string, onClick: () => void, cls = 'btn', extra: Props = {}): HTMLButtonElement {
+export function button(label: string, onClick: () => void, cls = 'note', extra: Props = {}): HTMLButtonElement {
   return h('button', { class: cls, type: 'button', onclick: () => onClick(), ...extra }, label);
 }
 

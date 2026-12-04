@@ -1,0 +1,150 @@
+/* La corde (action principale) et la note (action secondaire). Couleurs : ./matiere.css. */
+
+.corde {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 56px;
+  padding: 8px 36px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #f1f3f6;
+  font: 700 1.12rem/1.15 var(--display);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+.corde-fond {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--indigo);
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 18px 100%, 0 50%);
+  box-shadow: inset 0 -3px 0 rgba(6, 10, 30, 0.35);
+  transition: transform 0.12s ease, background-color 0.12s;
+}
+/* Argent ciselé : deux filets et une rangée de points gravés, haut et bas. */
+.corde-fond::before {
+  content: '';
+  position: absolute;
+  inset: 4px 20px;
+  border-top: 1px solid rgba(201, 206, 214, 0.8);
+  border-bottom: 1px solid rgba(201, 206, 214, 0.8);
+}
+.corde-fond::after {
+  content: '';
+  position: absolute;
+  inset: 0 22px;
+  background:
+    radial-gradient(circle, var(--argent) 0.9px, transparent 1.4px) center 7px / 8px 4px repeat-x,
+    radial-gradient(circle, var(--argent) 0.9px, transparent 1.4px) center calc(100% - 7px) / 8px 4px repeat-x;
+  opacity: 0.7;
+}
+.corde:hover .corde-fond { background-color: #243a86; }
+.corde:active .corde-fond { transform: scale(0.97); }
+.corde[disabled] { cursor: default; opacity: 0.6; }
+.corde-texte { position: relative; }
+.corde small { font: 700 0.82rem/1.2 var(--ui); letter-spacing: 0.02em; color: var(--argent); }
+
+/* La corde tendue entre deux chevilles d'argent. */
+.corde-tendue { position: relative; display: block; align-self: stretch; height: 12px; margin: 1px -14px; }
+.corde-tendue::before,
+.corde-tendue::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  width: 6px;
+  height: 6px;
+  background: var(--argent);
+  transform: rotate(45deg);
+}
+.corde-tendue::before { left: 0; }
+.corde-tendue::after { right: 0; }
+.fil { position: absolute; left: 5px; right: 5px; top: 0; width: calc(100% - 10px); height: 12px; overflow: visible; }
+.fil path { fill: none; stroke: var(--argent); stroke-width: 1.6; }
+.fil-vibre { transform: scaleY(0.04); transform-origin: 50% 50%; transform-box: view-box; }
+.pince .fil-vibre { animation: vibre 0.62s linear; }
+@keyframes vibre {
+  0% { transform: scaleY(1); }
+  10% { transform: scaleY(-0.85); }
+  20% { transform: scaleY(0.7); }
+  30% { transform: scaleY(-0.55); }
+  40% { transform: scaleY(0.42); }
+  50% { transform: scaleY(-0.3); }
+  62% { transform: scaleY(0.2); }
+  74% { transform: scaleY(-0.12); }
+  87% { transform: scaleY(0.05); }
+  100% { transform: scaleY(0.04); }
+}
+
+/* La note : tête en losange posée sur une ligne de dune. Encre selon le support (sable ou cuir). */
+.note {
+  --encre: var(--cuir);
+  --tete: var(--indigo);
+  --ligne: rgba(58, 36, 20, 0.55);
+  position: relative;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 6px 12px 12px 28px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--encre);
+  font: 700 1rem/1.2 var(--ui);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.note::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: calc(50% - 8px);
+  width: 9px;
+  height: 9px;
+  background: var(--tete);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.note::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 6px;
+  height: 6px;
+  background: var(--ligne);
+  -webkit-mask: var(--vague) repeat-x left center / 24px 6px;
+  mask: var(--vague) repeat-x left center / 24px 6px;
+}
+.note:hover::before,
+.note:active::before { transform: translateY(-3px) rotate(45deg); }
+.note.nu { padding-left: 12px; }
+.note.nu::before { display: none; }
+.note.grande { font-size: 1.05rem; }
+.note[disabled] { opacity: 0.55; cursor: default; }
+.cuir .note {
+  --encre: var(--sable-clair);
+  --tete: var(--argent);
+  --ligne: rgba(201, 206, 214, 0.6);
+}
+
+.corde:focus-visible,
+.note:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--indigo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pince .fil-vibre { animation: none; }
+  .corde-fond, .note::before { transition: none; }
+}
+.reduced-motion .pince .fil-vibre { animation: none; }
+
+/* Corde courte (récit, leçon) : même corde, moins haute. */
+.corde.petite { min-height: 52px; padding: 6px 30px 8px; font-size: 1rem; }
+.corde.petite .corde-tendue { height: 10px; margin: 0 -12px; }

@@ -4,7 +4,8 @@
  */
 import type { App, Screen } from '../game/app';
 import { median } from '../core/math';
-import { backdrop, button, h } from './dom';
+import { backdrop, h } from './dom';
+import { cordeButton, noteButton } from './sable/corde';
 
 const BPM = 100;
 const BEATS = 12;
@@ -20,7 +21,8 @@ export function offsetFromDeltas(deltas: readonly number[]): number | null {
 export function calibrateScreen(app: App): Screen {
   const pulse = h('div', { class: 'pulse', 'aria-hidden': 'true' }, '♩');
   const info = h('p', { 'aria-live': 'polite' }, 'Écoute quatre temps, puis touche le cercle (ou Espace) sur chaque temps suivant.');
-  const startBtn = button('Commencer', () => run(), 'btn');
+  const startBtn = cordeButton('Commencer', () => run(), {}, undefined, 'petite');
+  const startLabel = startBtn.querySelector('.corde-texte') as HTMLElement;
   const abort = new AbortController();
   let beats: number[] = [];
   let origin = 0;
@@ -64,7 +66,7 @@ export function calibrateScreen(app: App): Screen {
   function finish(): void {
     beats = [];
     startBtn.disabled = false;
-    startBtn.textContent = 'Recommencer';
+    startLabel.textContent = 'Recommencer';
     const off = offsetFromDeltas(deltas);
     if (off === null) {
       info.textContent = 'Pas assez de frappes. Réessaie en tapant sur chaque temps.';
@@ -81,11 +83,16 @@ export function calibrateScreen(app: App): Screen {
   const el = h(
     'section',
     { class: 'screen calib', 'aria-label': 'Étalonnage' },
-    backdrop('titre', '#f2b84b'),
-    h('h2', { class: 'layer' }, 'Étalonner le son'),
-    pulse,
-    info,
-    h('div', { class: 'row layer' }, startBtn, button('Retour', () => app.goTitle(), 'btn ghost')),
+    backdrop('titre', '#d99a4e'),
+    h(
+      'div',
+      { class: 'panel cuir layer' },
+      h('div', { class: 'cisele', 'aria-hidden': 'true' }),
+      h('h2', {}, 'Étalonner le son'),
+      pulse,
+      info,
+      h('div', { class: 'row' }, startBtn, noteButton('Retour', () => app.goTitle())),
+    ),
   );
   el.querySelector('.backdrop')?.classList.add('dim');
   return {

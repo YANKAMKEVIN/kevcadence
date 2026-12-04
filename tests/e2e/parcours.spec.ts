@@ -6,7 +6,7 @@ test('parcours joueur : titre, prologue, première étape réussie, progression 
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?bot=1&vitesse=8');
   await expect(page.getByText('CADENCE')).toBeVisible();
-  // Premier lancement : « Jouer » ouvre le prologue, qui enchaîne sur la première étape (en Caravane).
+  // Premier lancement : « Pincer la corde » ouvre le prologue, qui enchaîne sur la première étape (en Caravane).
   await page.locator('[data-test=jouer]').click();
   await expect(page.getByText('Prologue')).toBeVisible();
   await skipStory(page, 'jeu');
@@ -35,7 +35,7 @@ test('vraies frappes au clavier ou au doigt, pause et reprise', async ({ page, i
     localStorage.setItem('kevcadence.save', JSON.stringify({ version: 2, story: { seen: ['prologue', 'intro:puits'] }, lastDifficulty: 'sentier' }));
   });
   await page.goto('/?muet=1');
-  // Étape 1 pas encore réussie : « Jouer » lance directement la partie.
+  // Étape 1 pas encore réussie : la corde lance directement la partie.
   await page.locator('[data-test=jouer]').click();
   await expect.poll(() => screen(page)).toBe('jeu');
   const dial = page.locator('[data-test=cadran]');
@@ -73,7 +73,7 @@ test('une sauvegarde corrompue ne bloque pas le jeu', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.setItem('kevcadence.save', '{pas du json'));
   await page.goto('/');
-  await expect(page.locator('[data-test=jouer]')).toContainText('Jouer');
+  await expect(page.locator('[data-test=jouer]')).toContainText('Pincer la corde');
 });
 
 test('réglages : les choix sont gardés', async ({ page }) => {

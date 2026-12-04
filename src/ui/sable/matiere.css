@@ -1,0 +1,65 @@
+/*
+ * Matière de la partition de sable : sable ridé par le vent, cuir tanné surpiqué, argent ciselé touareg.
+ * Chaque surface porte une couleur de fond pleine (lisibilité garantie, testée) sous sa texture.
+ */
+:root {
+  --sable: #d99a4e;
+  --indigo: #1d2f6f;
+  --argent: #c9ced6;
+  --cuir: #3a2414;
+  --cuir-doux: #422816;
+  --sable-clair: #f3e6cf;
+  /* Ligne de dune (une période de 24 px), servie en masque : sa couleur vient du fond. */
+  --vague: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6'%3E%3Cpath d='M0 3Q6 0 12 3T24 3' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E");
+  /* Rides de sable : vagues sombres et crêtes claires, très douces (le texte reste au-dessus de 4,5:1). */
+  --rides: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='22'%3E%3Cpath d='M0 9C23 3 47 3 70 9S117 15 140 9' fill='none' stroke='%233a2414' stroke-opacity='.07' stroke-width='2'/%3E%3Cpath d='M0 11C23 5 47 5 70 11S117 17 140 11' fill='none' stroke='%23fff3dc' stroke-opacity='.16' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+
+/* Sable ridé par le vent. */
+.sable {
+  background-color: var(--sable);
+  background-image: var(--rides), radial-gradient(120% 80% at 30% 0%, rgba(255, 236, 200, 0.18), transparent 60%);
+  background-size: 140px 22px, 100% 100%;
+  color: var(--cuir);
+  color-scheme: light;
+}
+
+/* Cuir tanné, surpiqué au fil de sable. */
+.cuir {
+  position: relative;
+  background-color: var(--cuir);
+  background-image: radial-gradient(90% 70% at 30% 10%, rgba(255, 214, 160, 0.07), transparent 70%), radial-gradient(60% 60% at 85% 100%, rgba(0, 0, 0, 0.25), transparent 70%);
+  color: var(--sable-clair);
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.cuir::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed rgba(217, 154, 78, 0.55);
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Bande d'argent ciselé : rangée de triangles gravés (motif touareg). */
+.cisele {
+  height: 10px;
+  background-color: var(--argent);
+  background-image: linear-gradient(135deg, #7d8594 25%, transparent 25%), linear-gradient(225deg, #7d8594 25%, transparent 25%);
+  background-size: 10px 10px;
+  background-position: 0 0, 0 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Plaque d'argent aux bouts entaillés (score, numéros, sceaux). */
+.plaque {
+  background-color: var(--argent);
+  color: var(--cuir);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+}
+
+/* Crête de dune : bord ondulé d'une feuille de sable. */
+.crete { position: absolute; display: block; pointer-events: none; }
+.crete path { fill: var(--sable); }

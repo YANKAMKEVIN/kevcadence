@@ -11,6 +11,7 @@ import { resultsScreen } from '../ui/results';
 import { settingsScreen } from '../ui/settings';
 import { calibrateScreen } from '../ui/calibrate';
 import { PlayScreen } from './play';
+import { MOTS } from '../ui/sable/vocabulaire';
 import { SONGS } from '../music/songs';
 import { EPILOGUE, PROLOGUE, stageFor } from '../story/stages';
 
@@ -103,7 +104,7 @@ export class App {
 
   /**
    * Tout premier voyage : prologue et arrivée au puits sur un seul écran de récit, dont le bouton
-   * « Jouer » lance aussitôt la première étape. La frappe s'apprend ensuite en jouant (main fantôme).
+   * « Pincer la corde » lance aussitôt la première étape. La frappe s'apprend ensuite en jouant (main fantôme).
    */
   goFirstRun(): void {
     const song = SONGS[0];
@@ -117,7 +118,7 @@ export class App {
         for (const key of ['prologue', `intro:${song.id}`]) if (!seen.includes(key)) seen.push(key);
         this.persist();
         this.goPlay(0, this.save.data.lastDifficulty);
-      }, 'Jouer'),
+      }, MOTS.pincer),
     );
   }
 

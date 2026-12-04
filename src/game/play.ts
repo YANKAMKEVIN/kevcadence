@@ -1,5 +1,5 @@
 /** Écran de jeu : boucle d'affichage, horloge, entrées, pause, fin de partie. */
-import type { Difficulty } from '../core/types';
+import { DIFFICULTY_LABEL, type Difficulty } from '../core/types';
 import { arrange } from '../music/arrange';
 import { SONGS } from '../music/songs';
 import { applyResult, clearedCount, isCleared } from '../meta/progress';
@@ -12,14 +12,17 @@ import { botActions, type BotAction } from '../play/bot';
 import { Input } from '../input/input';
 import { DialRenderer } from '../render/dial';
 import { stageFor } from '../story/stages';
-import { backdrop, button, h } from '../ui/dom';
+import { backdrop, h } from '../ui/dom';
+import { cordeButton, noteButton } from '../ui/sable/corde';
+import { pauseButton, scorePlate, songStaff } from '../ui/sable/hud';
+import { MOTS } from '../ui/sable/vocabulaire';
 import type { App, Screen } from './app';
 
 export class PlayScreen implements Screen {
   readonly el: HTMLElement;
   readonly session: Session;
   private readonly canvas = h('canvas', { 'aria-label': 'Cadran de jeu', 'data-test': 'cadran' });
-  private readonly scoreEl = h('div', { class: 'score', 'data-test': 'score' }, '0');
+  private readonly scoreEl = scorePlate();
   private readonly renderer: DialRenderer;
   private clock: Clock | null = null;
   private input: Input | null = null;
@@ -49,13 +52,13 @@ export class PlayScreen implements Screen {
     const stage = stageFor(song.id);
     const settings = app.save.data.settings;
     this.session = new Session(song, difficulty, this.sink(), settings.assist);
-    const pause = h('button', { class: 'pause', type: 'button', 'aria-label': 'Pause', onclick: () => this.pause() }, 'II');
+    const pause = pauseButton(() => this.pause());
     this.el = h(
       'section',
       { class: 'screen play', 'aria-label': song.title },
       backdrop(stage.art, stage.accent),
       this.canvas,
-      h('div', { class: 'hud' }, h('div', { class: 'song' }, h('b', {}, song.title), h('span', {}, `Étape ${index + 1} · ${difficulty === 'sentier' ? 'Sentier' : difficulty === 'caravane' ? 'Caravane' : 'Mirage'}`)), this.scoreEl, pause),
+      h('div', { class: 'hud' }, songStaff(song.title, `Étape ${index + 1} · ${DIFFICULTY_LABEL[difficulty]}`), this.scoreEl, pause),
     );
     this.el.querySelector('.backdrop')?.classList.add('dim');
     this.guide = index === 0 && needsGuide(app.save.data.story.seen, clearedCount(app.save.data)) ? new GuideOverlay() : null;
@@ -162,11 +165,12 @@ export class PlayScreen implements Screen {
     this.showOverlay(
       h(
         'div',
-        { class: 'panel', role: 'dialog', 'aria-label': 'Pause' },
+        { class: 'panel cuir', role: 'dialog', 'aria-label': 'Pause' },
+        h('div', { class: 'cisele', 'aria-hidden': 'true' }),
         h('h2', {}, 'Pause'),
-        button('Reprendre', () => this.resume(), 'btn', { 'data-test': 'reprendre' }),
-        button('Recommencer', () => this.app.goPlay(this.index, this.difficulty), 'btn ghost'),
-        button('Quitter', () => this.app.goMap(), 'btn ghost'),
+        cordeButton(MOTS.reprendre, () => this.resume(), { 'data-test': 'reprendre' }),
+        noteButton(MOTS.recommencer, () => this.app.goPlay(this.index, this.difficulty)),
+        noteButton(MOTS.quitter, () => this.app.goMap()),
       ),
     );
   }
@@ -229,16 +233,17 @@ export class PlayScreen implements Screen {
       this.showOverlay(
         h(
           'div',
-          { class: 'panel', role: 'dialog', 'aria-label': 'Échec', 'data-test': 'echec' },
+          { class: 'panel cuir', role: 'dialog', 'aria-label': 'Échec', 'data-test': 'echec' },
+          h('div', { class: 'cisele', 'aria-hidden': 'true' }),
           h('h2', {}, FAIL_TITLE),
           h('p', { class: 'why', 'data-test': 'pourquoi' }, failLine(result, this.session.progress())),
-          button('Réessayer', () => this.app.goPlay(this.index, this.difficulty), 'btn', { 'data-test': 'reessayer' }),
-          button('Activer le mode Aide', () => {
+          cordeButton(MOTS.reessayer, () => this.app.goPlay(this.index, this.difficulty), { 'data-test': 'reessayer' }),
+          noteButton('Activer le mode Aide', () => {
             save.settings.assist = true;
             this.app.persist();
             this.app.goPlay(this.index, this.difficulty);
-          }, 'btn ghost'),
-          button('Retour au voyage', () => this.app.goMap(), 'btn ghost'),
+          }),
+          noteButton('Retour au voyage', () => this.app.goMap()),
         ),
       );
       return;
