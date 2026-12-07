@@ -9,6 +9,7 @@ import type { Session } from '../play/session';
 import { Particles } from './particles';
 import { drawDialBase } from './dialBase';
 import { dialLayout, GAUGE_K, gaugeWidth } from './layout';
+import { DialFx, outlined } from './dialFx';
 
 const TAU = Math.PI * 2;
 const JUDGE_LABEL = { parfait: 'PARFAIT', bien: 'BIEN', juste: 'JUSTE', rate: 'RATÉ' } as const;
@@ -47,6 +48,7 @@ export class DialRenderer {
   private popup: Popup | null = null;
   private readonly fx = new Particles(180);
   private flash = 0;
+  private readonly vivant = new DialFx();
   private lastFrame = performance.now();
   private style: DialStyle = { accent: '#f2b84b', glow: '#5fd3d0', approach: 1, highContrast: false, reducedMotion: false };
 
@@ -97,6 +99,9 @@ export class DialRenderer {
         const strong = f.judgement === 'parfait';
         this.fx.burst(x, y, strong ? 18 : 10, strong ? this.style.glow : this.style.accent, this.r * 0.012, this.style.reducedMotion ? 0.4 : 1);
         if (strong && f.part === 'head') this.flash = 1;
+        if (f.part === 'head') this.vivant.impact({ x, y, born: t, strong, color: strong ? this.style.glow : NOTE_COLOR[n.kind] });
+      } else {
+        this.vivant.miss(a, t);
       }
       if (f.part === 'head' || f.judgement === 'rate') {
         const sub = f.part === 'head' && f.judgement !== 'parfait' && f.judgement !== 'rate' ? (f.delta < 0 ? 'TÔT' : 'TARD') : f.part === 'tail' && f.judgement === 'rate' ? 'LÂCHÉ' : '';
@@ -123,6 +128,8 @@ export class DialRenderer {
     const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     this.react(session, t);
+    const geo = { cx: this.cx, cy: this.cy, r: this.r, accent: this.style.accent, glow: this.style.glow, reduced: this.style.reducedMotion };
+    this.vivant.track(session.scorer.combo, t, this.fx, geo);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, this.canvas.width, this.canvas.height);
     g.drawImage(this.base, 0, 0);
@@ -133,13 +140,17 @@ export class DialRenderer {
     const echoCall = t >= 0 && bar?.echo === 'call';
     const echoResp = t >= 0 && bar?.echo === 'response';
     this.drawGauges(session, t);
+    this.vivant.drawBeat(g, geo, t, session.timeline.stepDur * 4);
+    this.vivant.drawMisses(g, geo, t);
     if (echoCall || echoResp) this.drawEchoRing(echoCall);
     this.drawCalls(session, t);
     this.drawNotes(session, t);
     this.drawNeedle(session, t, echoCall);
+    this.vivant.drawImpacts(g, geo, t);
     this.drawCenter(session, t);
     this.fx.step(dt);
     this.fx.draw(g);
+    this.vivant.drawPalier(g, geo, t);
     this.drawPopup(t);
   }
 
@@ -423,9 +434,9 @@ export class DialRenderer {
     const k = easeOutCubic(age / 0.15);
     g.globalAlpha = clamp(1 - (age - 0.35) / 0.25, 0, 1);
     g.textAlign = 'center';
-    g.fillStyle = p.color;
-    g.font = `500 ${Math.round(this.r * (0.13 + 0.03 * (1 - k)))}px "Reem Kufi", serif`;
-    g.fillText(p.text, this.cx, this.cy - this.r * 0.12);
+    const size = Math.round(this.r * (0.13 + 0.03 * (1 - k)));
+    g.font = `500 ${size}px "Reem Kufi", serif`;
+    outlined(g, p.text, this.cx, this.cy - this.r * 0.12, p.color, size * 0.16);
     if (p.sub) {
       g.font = `700 ${Math.round(this.r * 0.065)}px "Nunito Sans", sans-serif`;
       g.fillStyle = 'rgba(255,255,255,0.75)';

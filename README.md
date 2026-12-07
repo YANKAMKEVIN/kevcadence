@@ -14,6 +14,21 @@ tombent exactement sur la musique : on frappe quand l'aiguille passe dessus.
 Sept étapes, sept morceaux synthétisés en direct (Web Audio), trois difficultés chacun
 (Sentier, Caravane, Mirage), un récit illustré, des sceaux à collectionner.
 
+### Le cadran bat la mesure (version 1.5)
+
+Le jeu en partie réagit à la musique et à chaque geste, comme les grands jeux de rythme :
+
+- **Battement** : l'anneau de laiton s'illumine sur chaque temps, plus fort sur le premier de la mesure.
+- **Impact** : un signe frappé éclate (il gonfle et blanchit) et lâche une onde qui s'élargit, plus ample sur un « Parfait ».
+- **Paliers de série** : à 10, 25, 50 et 100 frappes d'affilée (puis tous les 50), une onde dorée part du centre,
+  une gerbe d'étincelles fait le tour de l'anneau et « 25 D'AFFILÉE ! » surgit au cœur du cadran.
+- **Raté** : l'anneau rougit un instant là où le signe a été manqué.
+- **Lisibilité** : le verdict (Parfait, Bien…) a un liseré sombre et se lit par-dessus l'astrolabe.
+- Mouvement réduit : pas de battement ni d'onde qui s'élargit, le texte du palier reste.
+- Code : `src/render/pulse.ts` (fonctions pures, `tests/unit/pulse.test.ts`), dessin dans `src/render/dial.ts`.
+
+![Avant, après : palier de 10 et de 25](docs/captures/cadran-avant-apres.webp)
+
 ### Partition de sable (version 1.4)
 
 L'interface est fabriquée avec ce dont parle le jeu : la partition que les dunes chantent, et l'imzad,
