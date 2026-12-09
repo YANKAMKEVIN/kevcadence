@@ -68,6 +68,14 @@ le violon à une corde des Touaregs.
 - **Couleurs** : chaque signe a sa couleur fixe (frappe dorée, tenue corail, éclat turquoise) et sa forme ;
   les trois couleurs restent distinctes en protanopie, deutéranopie et tritanopie (ΔE ≥ 10, testé).
 
+### Le désert s'éveille (version 1.6)
+
+- **Le décor répond à la série** : au départ la nuit est sombre. À 5, 10, 25, 50 et 100 frappes d'affilée,
+  le voile s'éclaircit, des étoiles apparaissent puis l'aube monte à l'horizon (`src/render/eveil.ts`).
+- **Chaque palier s'entend** : un arpège de kanun et une cloche saluent le palier franchi.
+- **Le décor respire en mesure** : un léger souffle à chaque mesure (coupé en mouvement réduit).
+- **Une erreur fait retomber la nuit**, en 0,3 s, pour qu'on sente ce qu'on vient de perdre.
+
 ## L'appli Android
 
 **Installer sur le téléphone :** ouvrir https://github.com/yankamkevin/kevcadence/releases/latest/download/kevcadence.apk depuis le téléphone, puis ouvrir le fichier téléchargé et autoriser l'installation.

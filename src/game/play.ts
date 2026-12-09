@@ -13,6 +13,8 @@ import { Input } from '../input/input';
 import { DialRenderer } from '../render/dial';
 import { stageFor } from '../story/stages';
 import { backdrop, h } from '../ui/dom';
+import { accordPalier, aubeEveil, cranEveil, mesure, souffle, voileEveil } from '../render/eveil';
+import { palierFranchi } from '../render/pulse';
 import { cordeButton, noteButton } from '../ui/sable/corde';
 import { pauseButton, scorePlate, songStaff } from '../ui/sable/hud';
 import { MOTS } from '../ui/sable/vocabulaire';
@@ -38,6 +40,11 @@ export class PlayScreen implements Screen {
   private readonly abort = new AbortController();
   private readonly observer: ResizeObserver;
   private shownScore = -1;
+  /** Décor peint qui s'éveille avec la série. */
+  private readonly decor: HTMLElement | null;
+  private cran = 0;
+  private mesureVue = -1;
+  private serieVue = 0;
   /** Main fantôme de la toute première partie (null ensuite). */
   private readonly guide: GuideOverlay | null;
   private readonly cue: GuideCue = { index: -1, phase: 'attente' };
@@ -60,7 +67,10 @@ export class PlayScreen implements Screen {
       this.canvas,
       h('div', { class: 'hud' }, songStaff(song.title, `Étape ${index + 1} · ${DIFFICULTY_LABEL[difficulty]}`), this.scoreEl, pause),
     );
-    this.el.querySelector('.backdrop')?.classList.add('dim');
+    this.decor = this.el.querySelector<HTMLElement>('.backdrop');
+    this.decor?.classList.add('dim');
+    this.decor?.append(h('div', { class: 'etoiles', 'aria-hidden': 'true' }), h('div', { class: 'aube', 'aria-hidden': 'true' }));
+    this.decor?.style.setProperty('--voile', String(voileEveil(0)));
     this.guide = index === 0 && needsGuide(app.save.data.story.seen, clearedCount(app.save.data)) ? new GuideOverlay() : null;
     if (this.guide) this.el.append(this.guide.el);
     this.renderer = new DialRenderer(this.canvas);
@@ -139,9 +149,33 @@ export class PlayScreen implements Screen {
       this.scoreEl.textContent = score.toLocaleString('fr-FR');
     }
     this.renderer.draw(this.session, t);
+    this.eveiller(t);
     if (this.guide?.active) this.guide.update(guideCue(this.session.notes, this.isDone, t, this.session.timeline.barDur, this.cue), this.point);
     if (this.session.state !== 'jeu' && !this.ended) this.end();
   };
+
+  /** Le décor s'éclaire avec la série, souffle sur chaque mesure, se rendort sur un raté. */
+  private eveiller(t: number): void {
+    const serie = this.session.scorer.combo;
+    const palier = palierFranchi(this.serieVue, serie);
+    if (palier) this.app.audio()?.palier(accordPalier(palier));
+    this.serieVue = serie;
+    const cran = cranEveil(serie);
+    const d = this.decor;
+    if (d && cran !== this.cran) {
+      d.classList.toggle('chute', cran < this.cran);
+      this.cran = cran;
+      d.dataset.eveil = String(cran);
+      d.style.setProperty('--voile', String(voileEveil(cran)));
+      d.style.setProperty('--aube', String(aubeEveil(cran)));
+      d.style.setProperty('--etoiles', cran >= 1 ? '1' : '0');
+    }
+    const m = mesure(t, this.session.timeline.barDur);
+    if (souffle(this.mesureVue, m, this.cran) && !this.app.save.data.settings.reducedMotion) {
+      d?.querySelector('img')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.022)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+    }
+    this.mesureVue = m;
+  }
 
   /** État lu par le bouton retour de l'appli Android. */
   status(): { paused: boolean; ended: boolean } {
