@@ -114,6 +114,14 @@ export class AudioEngine {
     S.bendir(this.sfxVoice, this.ctx.currentTime, perfect, kind);
   }
 
+  /** Palier de série : l'accord monte, égrené au kanun, avec une cloche au sommet. */
+  palier(notes: readonly number[]): void {
+    const t = this.ctx.currentTime;
+    notes.forEach((m, i) => S.lead(this.sfxVoice, t + i * 0.055, m, 0.5, 0.55, 'kanun'));
+    const top = notes[notes.length - 1];
+    if (top !== undefined) S.lead(this.sfxVoice, t + notes.length * 0.055, top + 12, 0.7, 0.35, 'cloche');
+  }
+
   miss(): void {
     S.missSound(this.sfxVoice, this.ctx.currentTime);
   }
