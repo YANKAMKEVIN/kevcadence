@@ -10,6 +10,8 @@ import { Particles } from './particles';
 import { drawDialBase } from './dialBase';
 import { dialLayout, GAUGE_K, gaugeWidth } from './layout';
 import { DialFx, outlined } from './dialFx';
+import { COULEUR_SOUFFLE, alerte, boutArc, epaisseurAlerte, libelleJauge, motAlerte, niveauSouffle, pourcent, recadre, tailleLibelle } from './jauges';
+import { libelle, perle } from './jaugesDessin';
 
 const TAU = Math.PI * 2;
 const JUDGE_LABEL = { parfait: 'PARFAIT', bien: 'BIEN', juste: 'JUSTE', rate: 'RATÉ' } as const;
@@ -158,39 +160,70 @@ export class DialRenderer {
     const g = this.g;
     const { cx, cy, r } = this;
     const souffle = session.scorer.souffle;
+    const voyage = clamp(session.progress(t), 0, 1);
+    const niveau = niveauSouffle(souffle);
+    const couleur = COULEUR_SOUFFLE[niveau];
+    const pouls = alerte(t, niveau, this.style.reducedMotion);
+    const base = gaugeWidth(r);
     // Souffle de la caravane : arc gauche ; progression : arc droit.
+    const sDebut = Math.PI * 0.62;
+    const sFin = Math.PI * 1.38;
+    const vDebut = -Math.PI * 0.38;
+    const vFin = Math.PI * 0.38;
     g.lineCap = 'round';
-    g.lineWidth = gaugeWidth(r);
+    g.lineWidth = base;
     g.strokeStyle = 'rgba(255,255,255,0.12)';
     g.beginPath();
-    g.arc(cx, cy, r * GAUGE_K, Math.PI * 0.62, Math.PI * 1.38);
+    g.arc(cx, cy, r * GAUGE_K, sDebut, sFin);
     g.stroke();
-    g.strokeStyle = souffle > 0.35 ? '#5fe0c8' : souffle > 0.15 ? '#f2b84b' : '#ff6b5b';
     g.beginPath();
-    g.arc(cx, cy, r * GAUGE_K, Math.PI * 1.38 - Math.PI * 0.76 * souffle, Math.PI * 1.38);
+    g.arc(cx, cy, r * GAUGE_K, vDebut, vFin);
     g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,0.12)';
+    const sBout = boutArc(sDebut, sFin, souffle);
+    g.strokeStyle = couleur;
+    g.lineWidth = epaisseurAlerte(base, pouls);
+    if (pouls > 0 && !this.style.reducedMotion) {
+      g.shadowColor = couleur;
+      g.shadowBlur = 16 * pouls;
+    }
     g.beginPath();
-    g.arc(cx, cy, r * GAUGE_K, -Math.PI * 0.38, Math.PI * 0.38);
+    g.arc(cx, cy, r * GAUGE_K, sBout, sFin);
     g.stroke();
+    g.shadowBlur = 0;
+    g.lineWidth = base;
+    const vBout = boutArc(vDebut, vFin, voyage);
     g.strokeStyle = this.style.accent;
     g.beginPath();
-    g.arc(cx, cy, r * GAUGE_K, Math.PI * 0.38 - Math.PI * 0.76 * session.progress(t), Math.PI * 0.38);
+    g.arc(cx, cy, r * GAUGE_K, vBout, vFin);
     g.stroke();
     g.lineCap = 'butt';
-    g.fillStyle = 'rgba(255,244,220,0.55)';
-    g.font = `700 ${Math.round(Math.max(9, r * 0.055))}px "Nunito Sans", sans-serif`;
+    // Perle au bout de chaque arc : on voit où en est la jauge d'un coup d'œil.
+    if (souffle > 0) perle(g, ...this.at(sBout, r * GAUGE_K), base, couleur);
+    if (voyage > 0) perle(g, ...this.at(vBout, r * GAUGE_K), base, this.style.accent);
+    // Libellés : icône, nom et valeur, dans la couleur de l'arc, avec contour sombre.
+    const taille = tailleLibelle(r);
+    // Sous le bout bas de chaque arc, sans le chevaucher.
+    const [lx, ly] = [cx - r * 0.66, cy + r * 1.42 + taille * 0.4];
+    const [rx, ry] = [cx + r * 0.66, ly];
+    libelle(g, libelleJauge('Souffle', souffle), lx, ly, taille, couleur, 'souffle', this.w);
+    libelle(g, libelleJauge('Voyage', voyage), rx, ry, taille, this.style.accent, 'voyage', this.w);
+    const mot = motAlerte(niveau);
+    if (mot) {
+      g.globalAlpha = 0.55 + 0.45 * pouls;
+      g.font = `800 ${Math.round(taille * 0.8)}px "Nunito Sans", sans-serif`;
+      const l = g.measureText(mot).width;
+      outlined(g, mot, recadre(lx, l, this.w), ly + taille * 1.25, couleur, taille * 0.2);
+      g.globalAlpha = 1;
+    }
+    this.canvas.dataset.souffle = niveau;
+    this.canvas.dataset.jauges = `${pourcent(souffle)},${pourcent(voyage)}`;
     g.textAlign = 'center';
-    const [lx, ly] = this.at(Math.PI * 0.66, r * 1.5);
-    const [rx, ry] = this.at(Math.PI * 0.34, r * 1.5);
-    g.fillText('SOUFFLE', lx, ly);
-    g.fillText('VOYAGE', rx, ry);
     // Nom du passage en cours, sous le cadran.
     const bar = session.timeline.bars[session.timeline.barAt(Math.max(0, t))];
     if (bar && t >= 0) {
       g.fillStyle = 'rgba(255,241,207,0.85)';
       g.font = `500 ${Math.round(Math.max(14, r * 0.1))}px "Reem Kufi", serif`;
-      g.fillText(bar.section.name, cx, cy + r * 1.72);
+      g.fillText(bar.section.name, cx, cy + r * 1.84);
     }
   }
 
@@ -417,7 +450,7 @@ export class DialRenderer {
       g.fillText(String(combo), this.cx, this.cy + this.r * 0.28);
       g.fillStyle = 'rgba(247,212,136,0.8)';
       g.font = `700 ${Math.round(this.r * 0.07)}px "Nunito Sans", sans-serif`;
-      g.fillText('SÉRIE', this.cx, this.cy + this.r * 0.45);
+      g.fillText('SÉRIE', this.cx, this.cy + this.r * 0.5);
     }
     g.textBaseline = 'alphabetic';
   }

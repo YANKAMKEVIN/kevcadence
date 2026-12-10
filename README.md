@@ -76,6 +76,19 @@ le violon à une corde des Touaregs.
 - **Le décor respire en mesure** : un léger souffle à chaque mesure (coupé en mouvement réduit).
 - **Une erreur fait retomber la nuit**, en 0,3 s, pour qu'on sente ce qu'on vient de perdre.
 
+### Les jauges parlent (version 1.7)
+
+- **Valeur lisible** : sous chaque arc, une icône (traits de vent pour le Souffle, double chevron pour le
+  Voyage), le nom et la valeur en pour cent, en gras de 13 px au moins, de la couleur de l'arc, avec un
+  contour sombre. Avant : « SOUFFLE » et « VOYAGE » en 9 px gris, sans valeur (`src/render/jauges.ts`).
+- **Une perle au bout de chaque arc** montre d'un coup d'œil où en est la jauge.
+- **L'alerte se lit, pas seulement en couleur** : sous 35 % le souffle écrit « SOUFFLE BAS » et bat
+  lentement ; sous 15 % il écrit « À BOUT DE SOUFFLE », l'arc gonfle et bat vite. En mouvement réduit,
+  l'alerte reste fixe, sans battement.
+- Le mot « SÉRIE » ne chevauche plus le chiffre de la série.
+
+![Avant / après : les jauges parlent](docs/captures/jauges-avant-apres.webp)
+
 ## L'appli Android
 
 **Installer sur le téléphone :** ouvrir https://github.com/yankamkevin/kevcadence/releases/latest/download/kevcadence.apk depuis le téléphone, puis ouvrir le fichier téléchargé et autoriser l'installation.
